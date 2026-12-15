@@ -9,8 +9,8 @@ const SITE = {
   waNumber: "6285939080130",            // format 62..., tanpa + atau 0 di depan. Contoh: "628123456789"
   waDisplay: "0859-3908-0130",           // contoh: "0812-3456-789"
   email: "mulintrip@gmail.com",               // contoh: "info@mulintrip.com"
-  instagram: "mulintrip",           // tanpa @
-  threads: "mulintrip",             // tanpa @
+  instagram: "mulin.trip",           // tanpa @
+  threads: "mulin.trip",             // tanpa @
   facebook: "mulintrip",            // boleh link lengkap
   tiktok: "mulintrip",              // tanpa @
   hours: "Senin sampai Sabtu, 09.00 sampai 17.00",
