@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Panel Admin | Mulintrip</title>
+<link rel="icon" href="logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--b9:#073b6e;--b7:#0b64b0;--b5:#1b7fd0;--b1:#e5f1fb;--or:#f0a82b;--ord:#c98615;--ors:#fdf0d4;--ink:#14233a;--mut:#566579;--bg:#f2f6fb;--line:#d3e2f1;--red:#c0392b;--ok:#1e8449;--r:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Nunito',system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+[hidden]{display:none!important}
+h1,h2,h3{font-family:'Baloo 2','Nunito',sans-serif;color:var(--b9);line-height:1.2}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit;width:100%;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:#fff}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--b5)}
+textarea{resize:vertical;min-height:84px}
+label{display:block;font-weight:700;font-size:.88rem;color:var(--b9);margin-bottom:4px}
+.hint{color:var(--mut);font-size:.82rem;margin-top:3px;font-weight:600}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:800;border-radius:999px;padding:10px 20px;border:2px solid transparent;background:var(--b7);color:#fff;transition:filter .15s,transform .15s}
+.btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.btn.or{background:var(--or);color:var(--b9)}
+.btn.ol{background:#fff;border-color:var(--b7);color:var(--b7)}
+.btn.rd{background:#fff;border-color:var(--red);color:var(--red)}
+.btn.sm{padding:6px 14px;font-size:.85rem}
+.btn:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+
+/* Login */
+#login{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(135deg,var(--b9),var(--b7) 60%,var(--b5))}
+.lbox{background:#fff;border-radius:22px;padding:34px 30px;width:min(400px,100%);box-shadow:0 20px 50px rgba(0,0,0,.3);border-top:6px solid var(--or)}
+.lbox img{width:150px;margin:0 auto 12px}
+.lbox h1{text-align:center;font-size:1.5rem;margin-bottom:4px}
+.lbox p.s{text-align:center;color:var(--mut);margin-bottom:18px;font-size:.92rem}
+.lbox .btn{width:100%;margin-top:14px}
+.err{color:var(--red);font-weight:700;font-size:.9rem;margin-top:10px;min-height:1.3em}
+
+/* App */
+.top{position:sticky;top:0;z-index:30;background:var(--b9);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 18px;flex-wrap:wrap}
+.top .brand{display:flex;align-items:center;gap:10px;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:1.15rem}
+.top .brand img{height:38px;background:#fff;border-radius:8px;padding:3px}
+.top .sp{flex:1}
+.badge{font-weight:800;font-size:.8rem;border-radius:999px;padding:4px 12px;background:var(--ok);color:#fff}
+.badge.dirty{background:var(--or);color:var(--b9)}
+.layout{display:grid;grid-template-columns:220px 1fr;gap:20px;max-width:1280px;margin:0 auto;padding:20px 16px 60px}
+.side{position:sticky;top:76px;align-self:start;background:#fff;border-radius:var(--r);padding:8px;box-shadow:0 4px 14px rgba(7,59,110,.08)}
+.side button{display:flex;width:100%;text-align:left;gap:10px;align-items:center;border:0;background:none;padding:10px 12px;border-radius:10px;font-weight:700;color:var(--ink)}
+.side button:hover{background:var(--b1)}
+.side button.on{background:var(--b7);color:#fff}
+.main{min-width:0}
+.card{background:#fff;border-radius:var(--r);padding:22px;box-shadow:0 4px 14px rgba(7,59,110,.08);margin-bottom:18px}
+.card h2{font-size:1.3rem;margin-bottom:4px}
+.card .lead{color:var(--mut);margin-bottom:16px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.f{margin-bottom:14px}
+.row-item{border:2px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:#fbfdff}
+.row-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-weight:800;color:var(--b9)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.pk-wrap{display:grid;grid-template-columns:250px 1fr;gap:16px}
+.pk-list{display:grid;gap:8px;align-content:start}
+.pk{display:block;text-align:left;width:100%;border:2px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;font-weight:800;color:var(--b9)}
+.pk small{display:block;color:var(--mut);font-weight:600;font-size:.78rem}
+.pk.on{border-color:var(--b7);background:var(--b1)}
+.sec-t{font-family:'Baloo 2',sans-serif;color:var(--b9);font-size:1.05rem;margin:18px 0 8px;padding-bottom:4px;border-bottom:2px solid var(--ors)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat{background:var(--b1);border-radius:12px;padding:14px;text-align:center}
+.stat b{display:block;font-family:'Baloo 2',sans-serif;font-size:1.8rem;color:var(--b7)}
+.stat span{font-size:.85rem;color:var(--mut);font-weight:700}
+ul.chk{list-style:none}
+ul.chk li{padding:8px 12px;border-radius:10px;margin-bottom:6px;font-weight:600}
+ul.chk li.w{background:var(--ors)}
+ul.chk li.e{background:#fbe3e0;color:#8a2217}
+ul.chk li.o{background:#e3f5ea;color:#17613a}
+ol.steps{padding-left:20px}ol.steps li{margin:8px 0}
+.thumb{width:84px;height:64px;object-fit:cover;border-radius:8px;background:var(--b1);flex:none;border:1px solid var(--line)}
+.doc-row{display:grid;grid-template-columns:84px 1fr 1fr 150px auto;gap:10px;align-items:center;margin-bottom:10px;padding:10px;border:2px solid var(--line);border-radius:12px;background:#fbfdff}
+code{background:var(--b1);padding:1px 6px;border-radius:6px;font-size:.88em}
+pre.out{background:#0d1b2e;color:#d6e6f7;padding:12px;border-radius:10px;max-height:220px;overflow:auto;font-size:.78rem}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--b9);color:#fff;padding:12px 22px;border-radius:999px;font-weight:700;z-index:99;box-shadow:0 8px 24px rgba(0,0,0,.3);max-width:90vw}
+.cp{display:flex;gap:8px;align-items:center}.cp input[type=color]{width:54px;height:40px;padding:2px}
+@media (max-width:900px){
+  .layout{grid-template-columns:1fr}
+  .side{position:static;display:flex;overflow-x:auto;gap:4px}
+  .side button{white-space:nowrap;width:auto}
+  .pk-wrap{grid-template-columns:1fr}
+  .pk-list{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+  .g2,.g3{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  .doc-row{grid-template-columns:70px 1fr}
+  .doc-row>*:nth-child(n+3){grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login">
+  <form class="lbox" id="lform" autocomplete="off">
+    <img src="logo.png" alt="Mulintrip" onerror="this.style.display='none'">
+    <h1>Panel Admin</h1>
+    <p class="s">Masukkan kode akses untuk melanjutkan.</p>
+    <label for="code">Kode akses</label>
+    <input id="code" type="password" autocomplete="off" required autofocus>
+    <div class="err" id="lerr" role="alert"></div>
+    <button class="btn or" type="submit">Masuk</button>
+  </form>
+</div>
+
+<!-- ============ APLIKASI ============ -->
+<div id="app" hidden>
+  <div class="top">
+    <div class="brand"><img src="logo.png" alt="" onerror="this.style.display='none'">Panel Admin Mulintrip</div>
+    <span class="badge" id="badge">Sama dengan versi terbit</span>
+    <div class="sp"></div>
+    <button class="btn or sm" data-act="preview" type="button">Pratinjau</button>
+    <button class="btn sm" data-act="download" type="button" style="background:#fff;color:var(--b9)">Unduh admin-data.js</button>
+    <button class="btn sm ol" data-act="logout" type="button" style="background:transparent;border-color:#fff;color:#fff">Keluar</button>
+  </div>
+  <div class="layout">
+    <nav class="side" id="tabs" aria-label="Menu admin"></nav>
+    <main class="main" id="view"></main>
+  </div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>window.MULINTRIP_ADMIN = true;</script>
+<script src="admin-data.js"></script>
+<script src="site.js"></script>
+<script>
+(function(){
+"use strict";
+
+/* ---------- Keamanan: kode akses disimpan sebagai hash SHA-256, bukan teks ---------- */
+const HASH = "b92357a99e10270f00d61962ee1db0f699f4aa2de875a69872ebe90897737b79";
+const LS_DRAFT = "mulintrip_draft", LS_LOCK = "mulintrip_admin_lock", LS_PV = "mulintrip_preview_until", SS_AUTH = "mulintrip_admin_auth";
+const IDLE_MS = 30 * 60 * 1000, MAX_FAIL = 5, LOCK_MS = 15 * 60 * 1000;
+
+const $ = (s, r = document) => r.querySelector(s);
+const clone = o => JSON.parse(JSON.stringify(o));
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+const sess = {
+  get(k){ try { return sessionStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { sessionStorage.setItem(k,v); } catch(e){} },
+  del(k){ try { sessionStorage.removeItem(k); } catch(e){} }
+};
+
+/* SHA-256 cadangan (jika crypto.subtle tidak tersedia, misalnya dibuka dari file lokal) */
+function sha256(msg){
+  const bytes = new TextEncoder().encode(msg), K = [], H = [];
+  let n = 2, c = 0;
+  while (c < 64) {
+    let p = true; for (let i = 2; i * i <= n; i++) if (n % i === 0) { p = false; break; }
+    if (p) { if (c < 8) H[c] = (Math.sqrt(n) % 1) * 4294967296 | 0; K[c] = (Math.cbrt(n) % 1) * 4294967296 | 0; c++; }
+    n++;
+  }
+  const l = bytes.length, bl = l * 8, padLen = ((l + 9 + 63) >> 6) << 6, buf = new Uint8Array(padLen);
+  buf.set(bytes); buf[l] = 0x80;
+  const dv = new DataView(buf.buffer); dv.setUint32(padLen - 8, Math.floor(bl / 4294967296)); dv.setUint32(padLen - 4, bl >>> 0);
+  const w = new Int32Array(64);
+  for (let o = 0; o < padLen; o += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getInt32(o + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const a = w[i-15], b = w[i-2];
+      const s0 = ((a>>>7)|(a<<25)) ^ ((a>>>18)|(a<<14)) ^ (a>>>3);
+      const s1 = ((b>>>17)|(b<<15)) ^ ((b>>>19)|(b<<13)) ^ (b>>>10);
+      w[i] = (w[i-16] + s0 + w[i-7] + s1) | 0;
+    }
+    let a=H[0],b=H[1],c2=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for (let i = 0; i < 64; i++) {
+      const S1 = ((e>>>6)|(e<<26)) ^ ((e>>>11)|(e<<21)) ^ ((e>>>25)|(e<<7));
+      const ch = (e & f) ^ (~e & g), t1 = (h + S1 + ch + K[i] + w[i]) | 0;
+      const S0 = ((a>>>2)|(a<<30)) ^ ((a>>>13)|(a<<19)) ^ ((a>>>22)|(a<<10));
+      const mj = (a & b) ^ (a & c2) ^ (b & c2), t2 = (S0 + mj) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c2; c2 = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0]=(H[0]+a)|0; H[1]=(H[1]+b)|0; H[2]=(H[2]+c2)|0; H[3]=(H[3]+d)|0;
+    H[4]=(H[4]+e)|0; H[5]=(H[5]+f)|0; H[6]=(H[6]+g)|0; H[7]=(H[7]+h)|0;
+  }
+  return H.map(x => (x >>> 0).toString(16).padStart(8, "0")).join("");
+}
+async function hashOf(s){
+  try {
+    if (window.crypto && crypto.subtle) {
+      const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+      return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
+    }
+  } catch(e){}
+  return sha256(s);
+}
+
+/* ---------- Login ---------- */
+const lerr = $("#lerr");
+function lockInfo(){ try { return JSON.parse(store.get(LS_LOCK) || "{}"); } catch(e){ return {}; } }
+$("#lform").addEventListener("submit", async e => {
+  e.preventDefault();
+  const L = lockInfo();
+  if (L.until && L.until > Date.now()) { lerr.textContent = "Terlalu banyak percobaan. Coba lagi dalam " + Math.ceil((L.until - Date.now()) / 60000) + " menit."; return; }
+  const h = await hashOf($("#code").value);
+  if (h === HASH) { store.del(LS_LOCK); sess.set(SS_AUTH, String(Date.now())); $("#code").value = ""; start(); }
+  else {
+    const f = ((L.until && L.until <= Date.now()) ? 0 : (L.fails || 0)) + 1;
+    store.set(LS_LOCK, JSON.stringify(f >= MAX_FAIL ? { fails: 0, until: Date.now() + LOCK_MS } : { fails: f }));
+    lerr.textContent = f >= MAX_FAIL ? "Terlalu banyak percobaan. Akses dikunci 15 menit." : "Kode akses salah. Sisa percobaan: " + (MAX_FAIL - f);
+    $("#code").value = "";
+  }
+});
+
+/* ---------- Data ---------- */
+const SITE_KEYS = ["name","tagline","waNumber","waDisplay","email","instagram","threads","facebook","tiktok","hours"];
+const TEXT_KEYS = ["heroEyebrow","heroTitle","heroHighlight","heroText","pkgTitle","pkgSub","ctaTitle","ctaText"];
+const LIST_KEYS = ["items","schedule","included","excluded","bonus","costs","terms"];
+let D, PUB, tab = "ringkasan", sel = 0, lastAct = Date.now();
+
+function blankPkg(){ return { slug:"", name:"Paket Baru", dest:"", type:"Internasional", days:4, nights:3, emoji:"", color:"#073b6e,#1b7fd0", price:null, tag:"", image:"", items:[], schedule:[], itinerary:[], included:[], excluded:[], bonus:[], costs:[], terms:[] }; }
+function normalize(d){
+  d = d || {};
+  const s = d.site || {}, out = { site:{}, packages:[], docs:[], text:{} };
+  SITE_KEYS.forEach(k => out.site[k] = s[k] == null ? "" : String(s[k]));
+  out.site.offices = (s.offices || []).map(o => ({ name:o.name || "", address:o.address || "", phone:o.phone || "" }));
+  out.packages = (d.packages || []).map(p => { const b = Object.assign(blankPkg(), p);
+    LIST_KEYS.forEach(k => b[k] = Array.isArray(b[k]) ? b[k].map(String) : []);
+    b.itinerary = Array.isArray(p.itinerary) ? p.itinerary.map(x => [x[0] || "", x[1] || "", x[2] || ""]) : [];
+    b.days = parseInt(b.days, 10) || 0; b.nights = parseInt(b.nights, 10) || 0;
+    b.price = b.price ? +b.price : null; return b; });
+  out.docs = (d.docs || []).map(x => ({ src:x.src || "", cap:x.cap || "", cat:x.cat || "" }));
+  TEXT_KEYS.forEach(k => out.text[k] = (d.text && d.text[k]) || "");
+  return out;
+}
+const safeName = s => String(s || "").replace(/['"()<>\\`]/g, "").trim();
+function slugify(s){ return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }
+function clean(d){
+  const o = clone(d);
+  o.site.waNumber = o.site.waNumber.replace(/\D/g, "");
+  o.packages = o.packages.map(p => {
+    const r = { slug: slugify(p.slug) || slugify(p.name), name:p.name.trim(), dest:p.dest.trim(), type:p.type.trim() || "Internasional", days:p.days, nights:p.nights,
+      emoji:p.emoji.trim(), color:/^#[0-9a-f]{6},#[0-9a-f]{6}$/i.test(p.color) ? p.color : "#073b6e,#1b7fd0", price:p.price || null, tag:p.tag.trim(), image:safeName(p.image) };
+    r.items = p.items.map(x => x.trim()).filter(Boolean);
+    r.included = p.included.map(x => x.trim()).filter(Boolean);
+    r.excluded = p.excluded.map(x => x.trim()).filter(Boolean);
+    r.terms = p.terms.map(x => x.trim()).filter(Boolean);
+    ["schedule","bonus","costs"].forEach(k => { const a = p[k].map(x => x.trim()).filter(Boolean); if (a.length) r[k] = a; });
+    const it = p.itinerary.filter(x => x[0].trim() || x[1].trim()).map(x => [x[0].trim(), x[1].trim(), x[2].trim()]);
+    if (it.length) r.itinerary = it;
+    return r;
+  });
+  o.docs = o.docs.map(x => ({ src:safeName(x.src), cap:x.cap.trim(), cat:x.cat.trim() })).filter(x => x.src);
+  o.site.offices = o.site.offices.filter(x => x.name.trim() || x.address.trim());
+  const t = {}; TEXT_KEYS.forEach(k => { if (o.text[k].trim()) t[k] = o.text[k].trim(); }); o.text = t;
+  return o;
+}
+function fromSite(){
+  const site = {}; SITE_KEYS.forEach(k => site[k] = SITE[k]); site.offices = clone(SITE.offices || []);
+  return normalize({ site, packages: clone(PACKAGES), docs: clone(DOCS), text: (window.ADMIN_DATA && ADMIN_DATA.text) || {} });
+}
+const pubStr = () => JSON.stringify(clean(PUB));
+const curStr = () => JSON.stringify(clean(D));
+
+function saveDraft(){ store.set(LS_DRAFT, JSON.stringify(clean(D))); updBadge(); }
+function updBadge(){ const b = $("#badge"), same = curStr() === pubStr(); b.textContent = same ? "Sama dengan versi terbit" : "Ada perubahan belum terbit"; b.classList.toggle("dirty", !same); }
+
+/* ---------- Validasi ---------- */
+function check(){
+  const c = clean(D), errors = [], warns = [], oks = [];
+  const slugs = {}; c.packages.forEach((p, i) => { (slugs[p.slug] = slugs[p.slug] || []).push(i + 1); });
+  c.packages.forEach((p, i) => {
+    if (!p.name) errors.push("Paket #" + (i + 1) + " belum punya nama.");
+    if (!p.slug) errors.push("Paket \"" + p.name + "\" belum punya alamat (slug).");
+    if (p.slug && slugs[p.slug].length > 1) errors.push("Alamat (slug) \"" + p.slug + "\" dipakai lebih dari satu paket. Setiap paket harus punya alamat unik.");
+    if (!p.dest) warns.push("Paket \"" + p.name + "\": tujuan kosong (dipakai untuk filter).");
+    if (!p.items.length) warns.push("Paket \"" + p.name + "\": poin singkat di kartu masih kosong.");
+    if (!p.days || !p.nights) warns.push("Paket \"" + p.name + "\": jumlah hari atau malam belum diisi.");
+  });
+  const wn = c.site.waNumber;
+  if (!wn) warns.push("Nomor WhatsApp belum diisi: tombol WhatsApp belum mengarah ke nomor Mulintrip.");
+  else if (!/^62\d{8,13}$/.test(wn)) errors.push("Nomor WhatsApp harus diawali 62 (tanpa 0 atau +), contoh 628123456789.");
+  if (c.site.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.site.email)) errors.push("Format email belum benar.");
+  if (!c.site.offices.length) warns.push("Alamat kantor belum diisi.");
+  if (!c.packages.length) warns.push("Belum ada paket wisata.");
+  if (!errors.length && !warns.length) oks.push("Semua data terisi dengan baik.");
+  return { errors, warns, oks };
+}
+
+/* ---------- Helpers tampilan ---------- */
+const E = esc;
+const val = (path, def = "") => { let o = D; for (const k of path.split(".")) { if (o == null) return def; o = o[k]; } return o == null ? def : o; };
+const inp = (path, label, o = {}) => `<div class="f"><label>${label}</label><input data-bind="${path}" ${o.type ? `data-type="${o.type}"` : ""} ${o.ph ? `placeholder="${E(o.ph)}"` : ""} ${o.list ? `list="${o.list}"` : ""} value="${E(val(path, ""))}">${o.hint ? `<div class="hint">${o.hint}</div>` : ""}</div>`;
+const area = (path, label, o = {}) => { const v = val(path, []); return `<div class="f"><label>${label}</label><textarea data-bind="${path}" ${o.type === "text" ? "" : 'data-type="lines"'} placeholder="${E(o.ph || "")}" style="min-height:${o.h || 96}px">${E(Array.isArray(v) ? v.join("\n") : v)}</textarea>${o.hint ? `<div class="hint">${o.hint}</div>` : ""}</div>`; };
+function toast(m){ const t = $("#toast"); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
+function move(arr, i, d){ const j = i + d; if (j < 0 || j >= arr.length) return false; [arr[i], arr[j]] = [arr[j], arr[i]]; return true; }
+
+const TABS = [["ringkasan","🏠 Ringkasan"],["umum","⚙️ Pengaturan Umum"],["kantor","📍 Kantor"],["paket","🧳 Paket Wisata"],["dok","📸 Dokumentasi"],["teks","✏️ Teks Beranda"],["terbit","🚀 Terbitkan"]];
+
+/* ---------- Tampilan per tab ---------- */
+const V = {
+ringkasan(){
+  const c = clean(D), k = check();
+  return `<div class="card"><h2>Ringkasan</h2><p class="lead">Kelola seluruh isi website Mulintrip dari sini. Perubahan tersimpan otomatis sebagai draf di browser ini, lalu diterbitkan dengan mengunggah satu file.</p>
+  <div class="stats"><div class="stat"><b>${c.packages.length}</b><span>Paket wisata</span></div><div class="stat"><b>${c.docs.length}</b><span>Foto dokumentasi</span></div><div class="stat"><b>${c.site.offices.length}</b><span>Kantor</span></div><div class="stat"><b>${c.packages.filter(p => !p.price).length}</b><span>Paket "Hubungi kami"</span></div></div>
+  <div class="sec-t">Pemeriksaan data</div><ul class="chk">${k.errors.map(x => `<li class="e">⛔ ${E(x)}</li>`).join("")}${k.warns.map(x => `<li class="w">⚠️ ${E(x)}</li>`).join("")}${k.oks.map(x => `<li class="o">✅ ${E(x)}</li>`).join("")}</ul></div>
+  <div class="card"><h2>Alur kerja</h2><ol class="steps"><li>Ubah data di menu kiri (paket, kontak, foto, teks).</li><li>Klik <b>Pratinjau</b> untuk melihat hasilnya di website, hanya terlihat di browser ini.</li><li>Klik <b>Unduh admin-data.js</b>.</li><li>Unggah file itu ke folder website (menimpa file lama) lewat File Manager Hostinger atau GitHub.</li></ol></div>`;
+},
+umum(){
+  return `<div class="card"><h2>Pengaturan Umum</h2><p class="lead">Dipakai di header, footer, tombol WhatsApp, dan halaman Kontak.</p>
+  <div class="g2">${inp("site.name","Nama bisnis")}${inp("site.tagline","Slogan")}</div>
+  <div class="sec-t">WhatsApp & email</div>
+  <div class="g2">${inp("site.waNumber","Nomor WhatsApp (untuk tombol)",{type:"wa",ph:"628123456789",hint:"Awali 62, tanpa 0, spasi, atau +. Nomor yang diawali 0 otomatis diubah ke 62."})}${inp("site.waDisplay","Nomor tampilan",{ph:"0812-3456-789",hint:"Tulisan yang terlihat pengunjung."})}</div>
+  <div class="g2">${inp("site.email","Email",{ph:"info@mulintrip.com"})}${inp("site.hours","Jam layanan")}</div>
+  <div class="sec-t">Media sosial</div>
+  <div class="g2">${inp("site.instagram","Instagram",{ph:"tanpa @",type:"handle"})}${inp("site.tiktok","TikTok",{ph:"tanpa @",type:"handle"})}${inp("site.threads","Threads",{ph:"tanpa @",type:"handle"})}${inp("site.facebook","Facebook",{ph:"nama halaman atau link lengkap"})}</div>
+  <div class="hint">Kolom media sosial yang dikosongkan otomatis tidak ditampilkan di website.</div></div>`;
+},
+kantor(){
+  const o = D.site.offices;
+  return `<div class="card"><h2>Kantor</h2><p class="lead">Tampil di footer dan halaman Kontak (lengkap dengan peta Google).</p>
+  ${o.map((x, i) => `<div class="row-item"><div class="row-head"><span>Kantor ${i + 1}</span><span class="acts"><button class="btn sm ol" data-act="up-off" data-i="${i}" type="button">↑</button><button class="btn sm ol" data-act="dn-off" data-i="${i}" type="button">↓</button><button class="btn sm rd" data-act="del-off" data-i="${i}" type="button">Hapus</button></span></div>
+  <div class="g2">${inp(`site.offices.${i}.name`,"Nama kantor",{ph:"Head Office"})}${inp(`site.offices.${i}.phone`,"Telepon (opsional)")}</div>${area(`site.offices.${i}.address`,"Alamat lengkap",{type:"text",h:64,hint:"Dipakai juga untuk peta Google, jadi tulis selengkap mungkin."})}</div>`).join("") || '<p class="hint">Belum ada kantor.</p>'}
+  <button class="btn or" data-act="add-off" type="button">+ Tambah kantor</button></div>`;
+},
+paket(){
+  const P = D.packages;
+  if (sel >= P.length) sel = Math.max(0, P.length - 1);
+  return `<div class="card"><h2>Paket Wisata</h2><p class="lead">Semua paket yang tampil di Beranda, halaman Paket, dan Detail.</p>
+  <div class="pk-wrap"><div><div class="pk-list" id="pkList">${pkList()}</div><div style="margin-top:12px;display:grid;gap:8px"><button class="btn or" data-act="add-pkg" type="button">+ Paket baru</button></div></div>
+  <div id="pkEdit">${P.length ? pkEdit(P[sel], sel) : '<p class="hint">Belum ada paket. Klik "+ Paket baru".</p>'}</div></div></div>
+  <datalist id="types"><option value="Internasional"><option value="Domestik"></datalist>`;
+},
+dok(){
+  return `<div class="card"><h2>Dokumentasi</h2><p class="lead">Foto di halaman Dokumentasi. Unggah dulu file foto ke folder website (sama dengan index.html), lalu daftarkan nama filenya di sini.</p>
+  ${D.docs.map((x, i) => `<div class="doc-row"><img class="thumb" src="${E(x.src)}" alt="" onerror="this.style.opacity=.25"><input data-bind="docs.${i}.src" placeholder="nama-file.jpg" value="${E(x.src)}" aria-label="Nama file"><input data-bind="docs.${i}.cap" placeholder="Keterangan foto" value="${E(x.cap)}" aria-label="Keterangan"><input data-bind="docs.${i}.cat" placeholder="Kategori (mis. Malaysia)" value="${E(x.cat)}" aria-label="Kategori"><span class="acts"><button class="btn sm ol" data-act="up-doc" data-i="${i}" type="button">↑</button><button class="btn sm ol" data-act="dn-doc" data-i="${i}" type="button">↓</button><button class="btn sm rd" data-act="del-doc" data-i="${i}" type="button">✕</button></span></div>`).join("") || '<p class="hint" style="margin-bottom:12px">Belum ada foto.</p>'}
+  <button class="btn or" data-act="add-doc" type="button">+ Tambah foto</button>
+  <div class="sec-t">Tambah banyak sekaligus</div><div class="f"><textarea id="bulk" placeholder="dok-01.jpg | Rombongan di Petronas | Malaysia&#10;dok-02.jpg | Merlion Park | Singapore"></textarea><div class="hint">Satu foto per baris, format: <code>nama-file | keterangan | kategori</code> (keterangan dan kategori boleh kosong).</div></div>
+  <button class="btn ol sm" data-act="bulk-doc" type="button">Tambahkan dari daftar</button></div>`;
+},
+teks(){
+  return `<div class="card"><h2>Teks Beranda</h2><p class="lead">Kosongkan kolom mana pun untuk memakai teks bawaan.</p>
+  <div class="sec-t">Bagian atas (hero)</div>${inp("text.heroEyebrow","Label kecil",{ph:"Enjoy Your Trip"})}
+  <div class="g2">${inp("text.heroTitle","Judul (bagian putih)",{ph:"Liburan impian,"})}${inp("text.heroHighlight","Judul (bagian oranye)",{ph:"kami urus semuanya."})}</div>${area("text.heroText","Kalimat pembuka",{type:"text",h:70,ph:"Paket wisata, tiket pesawat, dan perjalanan custom..."})}
+  <div class="sec-t">Bagian paket</div>${inp("text.pkgTitle","Judul",{ph:"Pilih paket perjalanan Anda"})}${area("text.pkgSub","Keterangan",{type:"text",h:60})}
+  <div class="sec-t">Ajakan di bagian bawah</div>${inp("text.ctaTitle","Judul",{ph:"Belum menemukan paket yang cocok?"})}${area("text.ctaText","Keterangan",{type:"text",h:60})}</div>`;
+},
+terbit(){
+  const k = check();
+  return `<div class="card"><h2>Terbitkan perubahan</h2><p class="lead">Website Mulintrip adalah situs statis, jadi perubahan baru tampil setelah file data diunggah.</p>
+  <ul class="chk">${k.errors.map(x => `<li class="e">⛔ ${E(x)}</li>`).join("")}${k.warns.map(x => `<li class="w">⚠️ ${E(x)}</li>`).join("")}${k.oks.map(x => `<li class="o">✅ ${E(x)}</li>`).join("")}</ul>
+  <div class="sec-t">Langkah</div><ol class="steps"><li>Klik <b>Unduh admin-data.js</b>${k.errors.length ? " (perbaiki dulu kesalahan merah di atas)" : ""}.</li><li>Buka File Manager Hostinger (folder <code>public_html</code>), atau repo GitHub kalau website dikelola di sana.</li><li>Unggah <code>admin-data.js</code> dan timpa file lama. Foto baru unggah juga ke folder yang sama.</li><li>Buka website dan muat ulang paksa (Ctrl+Shift+R) bila tampilan belum berubah.</li></ol>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn or" data-act="download" type="button">Unduh admin-data.js</button><button class="btn ol" data-act="copy" type="button">Salin isi file</button><button class="btn ol" data-act="preview" type="button">Pratinjau di website</button></div></div>
+  <div class="card"><h2>Cadangan</h2><p class="lead">Simpan cadangan sebelum perubahan besar, atau pindahkan data ke komputer lain.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ol" data-act="backup" type="button">Unduh cadangan (.json)</button><button class="btn ol" data-act="import" type="button">Impor cadangan</button><button class="btn rd" data-act="discard" type="button">Buang draf, kembali ke versi terbit</button></div>
+  <input type="file" id="impFile" accept=".json,application/json" hidden></div>`;
+}};
+
+function pkList(){ return D.packages.map((p, i) => `<button class="pk ${i === sel ? "on" : ""}" data-act="sel-pkg" data-i="${i}" type="button">${E(p.name || "(tanpa nama)")}<small>${p.days}D${p.nights}N · ${E(p.type)}</small></button>`).join(""); }
+function colorParts(c){ const m = /^(#[0-9a-f]{6}),(#[0-9a-f]{6})$/i.exec(c || ""); return m ? [m[1], m[2]] : ["#073b6e", "#1b7fd0"]; }
+function pkEdit(p, i){
+  const b = `packages.${i}.`, cp = colorParts(p.color);
+  return `<div class="row-head"><span>Edit paket</span><span class="acts"><button class="btn sm ol" data-act="up-pkg" type="button">↑ Naik</button><button class="btn sm ol" data-act="dn-pkg" type="button">↓ Turun</button><button class="btn sm ol" data-act="dup-pkg" type="button">Duplikat</button><button class="btn sm rd" data-act="del-pkg" type="button">Hapus</button></span></div>
+  <div class="g2">${inp(b + "name","Nama paket",{ph:"Tour Malaysia Singapore 4D3N"})}${inp(b + "slug","Alamat paket (slug)",{type:"slug",hint:"Otomatis dari nama. Huruf kecil dan strip, tidak boleh sama dengan paket lain."})}</div>
+  <div class="g3">${inp(b + "dest","Tujuan (untuk filter)",{ph:"Malaysia Singapore"})}${inp(b + "type","Jenis",{list:"types"})}${inp(b + "price","Harga mulai dari (Rp)",{type:"price",ph:"kosong = Hubungi kami",hint:"Angka saja, tanpa titik."})}</div>
+  <div class="g3">${inp(b + "days","Jumlah hari",{type:"int"})}${inp(b + "nights","Jumlah malam",{type:"int"})}${inp(b + "tag","Label kecil di kartu",{ph:"Terlaris"})}</div>
+  <div class="g3">${inp(b + "emoji","Emoji/bendera",{ph:"🇲🇾🇸🇬"})}${inp(b + "image","Nama file brosur/foto",{type:"file",ph:"tour-malaysia.png",hint:"Unggah file ke folder website. Kosong = pakai warna."})}<div class="f"><label>Warna kartu (tanpa foto)</label><div class="cp"><input type="color" data-color="0" value="${cp[0]}" aria-label="Warna awal"><input type="color" data-color="1" value="${cp[1]}" aria-label="Warna akhir"></div></div></div>
+  <div class="sec-t">Isi kartu & jadwal</div>
+  ${area(b + "items","Poin singkat di kartu",{ph:"Satu poin per baris",h:80})}${area(b + "schedule","Jadwal keberangkatan",{ph:"Satu poin per baris",h:80})}
+  <div class="sec-t">Itinerary</div><div id="itin">${itin(p, i)}</div><button class="btn ol sm" data-act="add-day" type="button">+ Tambah hari</button>
+  <div class="sec-t">Fasilitas</div><div class="g2">${area(b + "included","Termasuk",{ph:"Satu per baris"})}${area(b + "excluded","Tidak termasuk",{ph:"Satu per baris"})}</div>${area(b + "bonus","Bonus (opsional)",{h:64})}
+  <div class="sec-t">Biaya & ketentuan</div>${area(b + "costs","Biaya dan pembayaran",{ph:"Satu poin per baris",h:80})}${area(b + "terms","Syarat dan ketentuan",{ph:"Satu poin per baris",h:120})}`;
+}
+function itin(p, i){
+  return p.itinerary.map((d, j) => `<div class="row-item"><div class="row-head"><span>Hari ${j + 1}</span><span class="acts"><button class="btn sm ol" data-act="up-day" data-i="${j}" type="button">↑</button><button class="btn sm ol" data-act="dn-day" data-i="${j}" type="button">↓</button><button class="btn sm rd" data-act="del-day" data-i="${j}" type="button">✕</button></span></div>
+  <div class="f"><label>Judul hari</label><input data-bind="packages.${i}.itinerary.${j}.0" value="${E(d[0])}" placeholder="DAY 1 : KUALA LUMPUR"></div>
+  <div class="f"><label>Kegiatan</label><textarea data-bind="packages.${i}.itinerary.${j}.1" style="min-height:90px">${E(d[1])}</textarea></div>
+  <div class="f"><label>Hotel (opsional)</label><input data-bind="packages.${i}.itinerary.${j}.2" value="${E(d[2])}"></div></div>`).join("") || '<p class="hint" style="margin-bottom:8px">Belum ada itinerary.</p>';
+}
+
+/* ---------- Render & event ---------- */
+const view = $("#view");
+function render(){
+  $("#tabs").innerHTML = TABS.map(([k, l]) => `<button type="button" data-act="tab" data-i="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("");
+  view.innerHTML = V[tab]();
+  window.scrollTo({ top: 0 });
+}
+function setPath(path, v){ const k = path.split("."); let o = D; for (let i = 0; i < k.length - 1; i++) o = o[k[i]]; o[k[k.length - 1]] = v; }
+
+view.addEventListener("input", e => {
+  const el = e.target, p = el.dataset.bind;
+  if (el.dataset.color !== undefined) {
+    const pk = D.packages[sel], c = colorParts(pk.color); c[+el.dataset.color] = el.value; pk.color = c.join(","); saveDraft(); return;
+  }
+  if (!p) return;
+  let v = el.value; const t = el.dataset.type;
+  if (t === "lines") v = v.split("\n");
+  else if (t === "int") v = parseInt(v, 10) || 0;
+  else if (t === "price") { const n = v.replace(/\D/g, ""); v = n ? +n : null; }
+  else if (t === "handle") v = v.replace(/^@/, "").trim();
+  else if (t === "slug") { v = v.toLowerCase().replace(/[^a-z0-9-]/g, "-"); }
+  else if (t === "file") v = safeName(v);
+  if (p.startsWith("packages.") && p.endsWith(".name")) {
+    const pk = D.packages[+p.split(".")[1]];
+    if (!pk.slug || pk.slug === slugify(pk.name)) { pk.slug = slugify(v); const s = view.querySelector('[data-type="slug"]'); if (s) s.value = pk.slug; }
+  }
+  setPath(p, v);
+  if (p.startsWith("packages.")) { const l = $("#pkList"); if (l) l.innerHTML = pkList(); }
+  saveDraft();
+});
+view.addEventListener("change", e => {
+  const el = e.target, t = el.dataset.type;
+  if (t === "wa") { let v = el.value.replace(/\D/g, ""); if (v.startsWith("0")) v = "62" + v.slice(1); el.value = v; setPath(el.dataset.bind, v); saveDraft(); }
+  if (el.id === "impFile" && el.files[0]) {
+    const r = new FileReader();
+    r.onload = () => { try { const j = JSON.parse(r.result); if (!j || typeof j !== "object" || !j.site) throw 0; D = normalize(j); saveDraft(); sel = 0; render(); toast("Cadangan berhasil diimpor."); } catch(err){ toast("File cadangan tidak valid."); } };
+    r.readAsText(el.files[0]); el.value = "";
+  }
+});
+
+function buildFile(){
+  const c = clean(D);
+  return "/* Dibuat oleh Panel Admin Mulintrip pada " + new Date().toLocaleString("id-ID") + ".\n   Jangan diedit manual, ubah lewat admin.html lalu unduh ulang file ini. */\nwindow.ADMIN_DATA = " + JSON.stringify(c, null, 2) + ";\n";
+}
+function dl(name, text, type){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: type || "text/plain" })); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function stamp(){ return new Date().toISOString().slice(0, 10); }
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-act]"); if (!b || !$("#app") || $("#app").hidden) return;
+  const act = b.dataset.act, i = +b.dataset.i, pk = D.packages[sel];
+  const redo = () => { saveDraft(); render(); };
+  switch (act) {
+    case "tab": tab = b.dataset.i; render(); break;
+    case "logout": lock(); break;
+    case "add-off": D.site.offices.push({ name:"", address:"", phone:"" }); redo(); break;
+    case "del-off": if (confirm("Hapus kantor ini?")) { D.site.offices.splice(i, 1); redo(); } break;
+    case "up-off": if (move(D.site.offices, i, -1)) redo(); break;
+    case "dn-off": if (move(D.site.offices, i, 1)) redo(); break;
+    case "sel-pkg": sel = i; render(); break;
+    case "add-pkg": { const n = blankPkg(); let sl = slugify(n.name), k = 2; while (D.packages.some(x => x.slug === sl)) sl = slugify(n.name) + "-" + k++; n.slug = sl; D.packages.push(n); sel = D.packages.length - 1; redo(); break; }
+    case "dup-pkg": { const c = clone(pk); c.name += " (salinan)"; c.slug = slugify(c.name); let n = 2; while (D.packages.some(x => x.slug === c.slug)) c.slug = slugify(c.name) + "-" + n++; D.packages.splice(sel + 1, 0, c); sel++; redo(); break; }
+    case "del-pkg": if (confirm("Hapus paket \"" + pk.name + "\"? Ini bisa dibatalkan dengan membuang draf sebelum diterbitkan.")) { D.packages.splice(sel, 1); sel = Math.max(0, sel - 1); redo(); } break;
+    case "up-pkg": if (move(D.packages, sel, -1)) { sel--; redo(); } break;
+    case "dn-pkg": if (move(D.packages, sel, 1)) { sel++; redo(); } break;
+    case "add-day": pk.itinerary.push(["DAY " + (pk.itinerary.length + 1) + " : ", "", ""]); redo(); break;
+    case "del-day": pk.itinerary.splice(i, 1); redo(); break;
+    case "up-day": if (move(pk.itinerary, i, -1)) redo(); break;
+    case "dn-day": if (move(pk.itinerary, i, 1)) redo(); break;
+    case "add-doc": D.docs.push({ src:"", cap:"", cat:"" }); redo(); break;
+    case "del-doc": D.docs.splice(i, 1); redo(); break;
+    case "up-doc": if (move(D.docs, i, -1)) redo(); break;
+    case "dn-doc": if (move(D.docs, i, 1)) redo(); break;
+    case "bulk-doc": { const lines = ($("#bulk").value || "").split("\n").map(s => s.trim()).filter(Boolean); if (!lines.length) { toast("Isi daftar foto dulu."); break; }
+      lines.forEach(l => { const [src, cap, cat] = l.split("|").map(s => (s || "").trim()); if (src) D.docs.push({ src:safeName(src), cap:cap || "", cat:cat || "" }); }); redo(); toast(lines.length + " foto ditambahkan."); break; }
+    case "preview": { saveDraft(); store.set(LS_PV, String(Date.now() + 30 * 60 * 1000)); window.open("index.html", "_blank"); toast("Pratinjau aktif 30 menit di browser ini."); break; }
+    case "download": { const k = check(); if (k.errors.length) { tab = "terbit"; render(); toast("Perbaiki dulu kesalahan yang berwarna merah."); break; }
+      dl("admin-data.js", buildFile(), "text/javascript"); toast("admin-data.js diunduh. Sekarang unggah ke website."); break; }
+    case "copy": { const t = buildFile(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Isi file disalin."), () => toast("Gagal menyalin, gunakan tombol unduh.")); break; }
+    case "backup": dl("mulintrip-cadangan-" + stamp() + ".json", JSON.stringify(clean(D), null, 2), "application/json"); toast("Cadangan diunduh."); break;
+    case "import": $("#impFile").click(); break;
+    case "discard": if (confirm("Buang semua perubahan yang belum terbit dan kembali ke versi di website?")) { store.del(LS_DRAFT); store.del(LS_PV); D = clone(PUB); sel = 0; render(); updBadge(); toast("Draf dibuang."); } break;
+  }
+});
+
+/* ---------- Sesi ---------- */
+function lock(){ sess.del(SS_AUTH); $("#app").hidden = true; $("#login").hidden = false; lerr.textContent = ""; $("#code").focus(); }
+["click","keydown","input"].forEach(ev => document.addEventListener(ev, () => lastAct = Date.now(), true));
+setInterval(() => { if (!$("#app").hidden && Date.now() - lastAct > IDLE_MS) { lock(); lerr.textContent = "Sesi berakhir karena tidak aktif. Masuk lagi."; } }, 30000);
+window.addEventListener("beforeunload", e => { if (!$("#app").hidden && store.get(LS_DRAFT) && curStr() !== pubStr()) { /* draf tersimpan otomatis */ } });
+
+function start(){
+  $("#login").hidden = true; $("#app").hidden = false; lastAct = Date.now();
+  PUB = fromSite();
+  let draft = null; try { draft = JSON.parse(store.get(LS_DRAFT) || "null"); } catch(e){}
+  D = draft && draft.site ? normalize(draft) : clone(PUB);
+  tab = "ringkasan"; sel = 0; render(); updBadge();
+  if (draft && curStr() !== pubStr()) toast("Draf yang belum terbit dimuat dari browser ini.");
+}
+const t = +sess.get(SS_AUTH); if (t && Date.now() - t < IDLE_MS) start();
+})();
+</script>
+</body>
+</html>
