@@ -93,6 +93,12 @@ pre.out{background:#0d1b2e;color:#d6e6f7;padding:12px;border-radius:10px;max-hei
   .doc-row{grid-template-columns:70px 1fr}
   .doc-row>*:nth-child(n+3){grid-column:1/-1}
 }
+.imgbox{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.thumb.big{width:200px;height:130px}
+.ph{display:grid;place-items:center;color:var(--mut);font-size:.8rem;font-weight:700;border:2px dashed var(--line);background:var(--b1);border-radius:8px}
+details.imp>summary{cursor:pointer;font-family:'Baloo 2',sans-serif;font-weight:800;font-size:1.15rem;color:var(--b9)}
+details.imp[open]>summary{margin-bottom:10px}
+textarea.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem;min-height:170px}
 </style>
 </head>
 <body>
@@ -126,6 +132,7 @@ pre.out{background:#0d1b2e;color:#d6e6f7;padding:12px;border-radius:10px;max-hei
   </div>
 </div>
 <div class="toast" id="toast" hidden></div>
+<input type="file" id="imgIn" accept="image/*" hidden>
 
 <script>window.MULINTRIP_ADMIN = true;</script>
 <script src="admin-data.js"></script>
@@ -217,7 +224,7 @@ $("#lform").addEventListener("submit", async e => {
 const SITE_KEYS = ["name","tagline","waNumber","waDisplay","email","instagram","threads","facebook","tiktok","hours"];
 const TEXT_KEYS = ["heroEyebrow","heroTitle","heroHighlight","heroText","pkgTitle","pkgSub","ctaTitle","ctaText"];
 const LIST_KEYS = ["items","schedule","included","excluded","bonus","costs","terms"];
-let D, PUB, tab = "ringkasan", sel = 0, lastAct = Date.now();
+let D, PUB, PUBSTR = "", tab = "ringkasan", sel = 0, lastAct = Date.now(), dt, imgTarget = null, jsonDraft = "", impLog = null;
 
 function blankPkg(){ return { slug:"", name:"Paket Baru", dest:"", type:"Internasional", days:4, nights:3, emoji:"", color:"#073b6e,#1b7fd0", price:null, tag:"", image:"", items:[], schedule:[], itinerary:[], included:[], excluded:[], bonus:[], costs:[], terms:[] }; }
 function normalize(d){
@@ -260,10 +267,17 @@ function fromSite(){
   const site = {}; SITE_KEYS.forEach(k => site[k] = SITE[k]); site.offices = clone(SITE.offices || []);
   return normalize({ site, packages: clone(PACKAGES), docs: clone(DOCS), text: (window.ADMIN_DATA && ADMIN_DATA.text) || {} });
 }
-const pubStr = () => JSON.stringify(clean(PUB));
+const pubStr = () => PUBSTR;
 const curStr = () => JSON.stringify(clean(D));
 
-function saveDraft(){ store.set(LS_DRAFT, JSON.stringify(clean(D))); updBadge(); }
+function saveDraft(){
+  clearTimeout(dt);
+  const ok = store.set(LS_DRAFT, JSON.stringify(clean(D)));
+  if (!ok && !saveDraft.warned) { saveDraft.warned = true; toast("Draf tidak bisa disimpan otomatis (foto terlalu besar). Segera unduh admin-data.js."); }
+  if (ok) saveDraft.warned = false;
+  updBadge(); return ok;
+}
+function saveSoon(){ clearTimeout(dt); dt = setTimeout(saveDraft, 250); }
 function updBadge(){ const b = $("#badge"), same = curStr() === pubStr(); b.textContent = same ? "Sama dengan versi terbit" : "Ada perubahan belum terbit"; b.classList.toggle("dirty", !same); }
 
 /* ---------- Validasi ---------- */
@@ -284,7 +298,11 @@ function check(){
   if (c.site.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.site.email)) errors.push("Format email belum benar.");
   if (!c.site.offices.length) warns.push("Alamat kantor belum diisi.");
   if (!c.packages.length) warns.push("Belum ada paket wisata.");
-  if (!errors.length && !warns.length) oks.push("Semua data terisi dengan baik.");
+  const kb = Math.round(buildFile().length / 1024), sz = kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB";
+  if (kb > 4000) warns.push("Ukuran admin-data.js " + sz + " terlalu besar: website bisa lambat dan draf mungkin gagal tersimpan. Kurangi jumlah foto.");
+  else if (kb > 1500) warns.push("Ukuran admin-data.js " + sz + " cukup besar. Website bisa terasa lebih lambat, pertimbangkan mengurangi foto.");
+  if (!errors.length && !warns.length) oks.push("Semua data terisi dengan baik. Ukuran admin-data.js: " + sz + ".");
+  else if (kb <= 1500) oks.push("Ukuran admin-data.js: " + sz + ".");
   return { errors, warns, oks };
 }
 
@@ -327,16 +345,17 @@ kantor(){
 paket(){
   const P = D.packages;
   if (sel >= P.length) sel = Math.max(0, P.length - 1);
-  return `<div class="card"><h2>Paket Wisata</h2><p class="lead">Semua paket yang tampil di Beranda, halaman Paket, dan Detail.</p>
+  return importCard() + `<div class="card"><h2>Paket Wisata</h2><p class="lead">Semua paket yang tampil di Beranda, halaman Paket, dan Detail.</p>
   <div class="pk-wrap"><div><div class="pk-list" id="pkList">${pkList()}</div><div style="margin-top:12px;display:grid;gap:8px"><button class="btn or" data-act="add-pkg" type="button">+ Paket baru</button></div></div>
   <div id="pkEdit">${P.length ? pkEdit(P[sel], sel) : '<p class="hint">Belum ada paket. Klik "+ Paket baru".</p>'}</div></div></div>
   <datalist id="types"><option value="Internasional"><option value="Domestik"></datalist>`;
 },
 dok(){
-  return `<div class="card"><h2>Dokumentasi</h2><p class="lead">Foto di halaman Dokumentasi. Unggah dulu file foto ke folder website (sama dengan index.html), lalu daftarkan nama filenya di sini.</p>
-  ${D.docs.map((x, i) => `<div class="doc-row"><img class="thumb" src="${E(x.src)}" alt="" onerror="this.style.opacity=.25"><input data-bind="docs.${i}.src" placeholder="nama-file.jpg" value="${E(x.src)}" aria-label="Nama file"><input data-bind="docs.${i}.cap" placeholder="Keterangan foto" value="${E(x.cap)}" aria-label="Keterangan"><input data-bind="docs.${i}.cat" placeholder="Kategori (mis. Malaysia)" value="${E(x.cat)}" aria-label="Kategori"><span class="acts"><button class="btn sm ol" data-act="up-doc" data-i="${i}" type="button">↑</button><button class="btn sm ol" data-act="dn-doc" data-i="${i}" type="button">↓</button><button class="btn sm rd" data-act="del-doc" data-i="${i}" type="button">✕</button></span></div>`).join("") || '<p class="hint" style="margin-bottom:12px">Belum ada foto.</p>'}
-  <button class="btn or" data-act="add-doc" type="button">+ Tambah foto</button>
-  <div class="sec-t">Tambah banyak sekaligus</div><div class="f"><textarea id="bulk" placeholder="dok-01.jpg | Rombongan di Petronas | Malaysia&#10;dok-02.jpg | Merlion Park | Singapore"></textarea><div class="hint">Satu foto per baris, format: <code>nama-file | keterangan | kategori</code> (keterangan dan kategori boleh kosong).</div></div>
+  return `<div class="card"><h2>Dokumentasi</h2><p class="lead">Foto di halaman Dokumentasi. Pilih foto langsung dari komputer: otomatis dikecilkan dan disimpan di dalam admin-data.js, jadi tidak perlu diunggah terpisah.</p>
+  <button class="btn or" data-act="pick-doc-new" type="button">📷 Unggah foto (bisa banyak sekaligus)</button><div style="height:14px"></div>
+  ${D.docs.map((x, i) => { const emb = isData(x.src); return `<div class="doc-row">${x.src ? `<img class="thumb" src="${E(x.src)}" alt="" onerror="this.style.opacity=.25">` : '<div class="thumb ph">Foto</div>'}${emb ? `<input disabled value="Foto tertanam (± ${kbOf(x.src)} KB)" aria-label="Foto">` : `<input data-bind="docs.${i}.src" placeholder="nama-file.jpg" value="${E(x.src)}" aria-label="Nama file">`}<input data-bind="docs.${i}.cap" placeholder="Keterangan foto" value="${E(x.cap)}" aria-label="Keterangan"><input data-bind="docs.${i}.cat" placeholder="Kategori (mis. Malaysia)" value="${E(x.cat)}" aria-label="Kategori"><span class="acts"><button class="btn sm ol" data-act="pick-doc-img" data-i="${i}" type="button">Ganti</button><button class="btn sm ol" data-act="up-doc" data-i="${i}" type="button">↑</button><button class="btn sm ol" data-act="dn-doc" data-i="${i}" type="button">↓</button><button class="btn sm rd" data-act="del-doc" data-i="${i}" type="button">✕</button></span></div>`; }).join("") || '<p class="hint" style="margin-bottom:12px">Belum ada foto.</p>'}
+  <button class="btn ol sm" data-act="add-doc" type="button">+ Tambah baris (ketik nama file manual)</button>
+  <div class="sec-t">Tambah banyak sekaligus (foto sudah ada di hosting)</div><div class="f"><textarea id="bulk" placeholder="dok-01.jpg | Rombongan di Petronas | Malaysia&#10;dok-02.jpg | Merlion Park | Singapore"></textarea><div class="hint">Satu foto per baris, format: <code>nama-file | keterangan | kategori</code> (keterangan dan kategori boleh kosong).</div></div>
   <button class="btn ol sm" data-act="bulk-doc" type="button">Tambahkan dari daftar</button></div>`;
 },
 teks(){
@@ -365,7 +384,8 @@ function pkEdit(p, i){
   <div class="g2">${inp(b + "name","Nama paket",{ph:"Tour Malaysia Singapore 4D3N"})}${inp(b + "slug","Alamat paket (slug)",{type:"slug",hint:"Otomatis dari nama. Huruf kecil dan strip, tidak boleh sama dengan paket lain."})}</div>
   <div class="g3">${inp(b + "dest","Tujuan (untuk filter)",{ph:"Malaysia Singapore"})}${inp(b + "type","Jenis",{list:"types"})}${inp(b + "price","Harga mulai dari (Rp)",{type:"price",ph:"kosong = Hubungi kami",hint:"Angka saja, tanpa titik."})}</div>
   <div class="g3">${inp(b + "days","Jumlah hari",{type:"int"})}${inp(b + "nights","Jumlah malam",{type:"int"})}${inp(b + "tag","Label kecil di kartu",{ph:"Terlaris"})}</div>
-  <div class="g3">${inp(b + "emoji","Emoji/bendera",{ph:"🇲🇾🇸🇬"})}${inp(b + "image","Nama file brosur/foto",{type:"file",ph:"tour-malaysia.png",hint:"Unggah file ke folder website. Kosong = pakai warna."})}<div class="f"><label>Warna kartu (tanpa foto)</label><div class="cp"><input type="color" data-color="0" value="${cp[0]}" aria-label="Warna awal"><input type="color" data-color="1" value="${cp[1]}" aria-label="Warna akhir"></div></div></div>
+  <div class="g2">${inp(b + "emoji","Emoji/bendera",{ph:"🇲🇾🇸🇬"})}<div class="f"><label>Warna kartu (jika tanpa foto)</label><div class="cp"><input type="color" data-color="0" value="${cp[0]}" aria-label="Warna awal"><input type="color" data-color="1" value="${cp[1]}" aria-label="Warna akhir"></div></div></div>
+  ${imgBlock(i)}
   <div class="sec-t">Isi kartu & jadwal</div>
   ${area(b + "items","Poin singkat di kartu",{ph:"Satu poin per baris",h:80})}${area(b + "schedule","Jadwal keberangkatan",{ph:"Satu poin per baris",h:80})}
   <div class="sec-t">Itinerary</div><div id="itin">${itin(p, i)}</div><button class="btn ol sm" data-act="add-day" type="button">+ Tambah hari</button>
@@ -379,8 +399,197 @@ function itin(p, i){
   <div class="f"><label>Hotel (opsional)</label><input data-bind="packages.${i}.itinerary.${j}.2" value="${E(d[2])}"></div></div>`).join("") || '<p class="hint" style="margin-bottom:8px">Belum ada itinerary.</p>';
 }
 
+/* ---------- Foto: pilih dari komputer, dikecilkan otomatis, disimpan di dalam data ---------- */
+const isData = s => /^data:image\//.test(s || "");
+const kbOf = s => Math.round(String(s).length * 0.75 / 1024);
+function readImage(file, maxSide, q){
+  return new Promise((res, rej) => {
+    if (!/^image\//.test(file.type)) return rej(new Error("\"" + file.name + "\" bukan file gambar."));
+    if (file.size > 30 * 1024 * 1024) return rej(new Error("\"" + file.name + "\" terlalu besar (maks 30 MB)."));
+    const fr = new FileReader();
+    fr.onerror = () => rej(new Error("Gagal membaca \"" + file.name + "\"."));
+    fr.onload = () => {
+      const im = new Image();
+      im.onerror = () => rej(new Error("\"" + file.name + "\" tidak bisa dibuka. Gunakan format JPG, PNG, atau WebP."));
+      im.onload = () => {
+        const s = Math.min(1, maxSide / Math.max(im.naturalWidth, im.naturalHeight));
+        const w = Math.max(1, Math.round(im.naturalWidth * s)), h = Math.max(1, Math.round(im.naturalHeight * s));
+        const c = document.createElement("canvas"); c.width = w; c.height = h;
+        const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
+        res(c.toDataURL("image/jpeg", q));
+      };
+      im.src = fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+function imgBlock(i){
+  const v = D.packages[i].image || "", emb = isData(v);
+  return `<div class="f"><label>Foto / brosur paket</label><div class="imgbox">${v ? `<img class="thumb big" src="${E(v)}" alt="" onerror="this.style.opacity=.25">` : '<div class="thumb big ph">Belum ada foto</div>'}
+  <div style="flex:1;min-width:220px"><div class="acts"><button class="btn sm or" data-act="pick-pkg-img" type="button">📷 ${v ? "Ganti foto" : "Pilih foto dari komputer"}</button>${v ? '<button class="btn sm rd" data-act="del-pkg-img" type="button">Hapus foto</button>' : ""}</div>
+  ${emb ? `<div class="hint">Foto tertanam, ± ${kbOf(v)} KB (otomatis dikecilkan). Tidak perlu diunggah terpisah.</div>` : `<input data-bind="packages.${i}.image" data-type="file" placeholder="atau ketik nama file yang sudah ada di hosting" value="${E(v)}" style="margin-top:8px"><div class="hint">Kosong = kartu memakai warna.</div>`}</div></div></div>`;
+}
+
+/* ---------- Impor & ekspor JSON paket ---------- */
+const TEMPLATE = {
+  name:"Tour Malaysia Singapore 4D3N", dest:"Malaysia Singapore", type:"Internasional", days:4, nights:3, price:6390000, tag:"",
+  items:["Malaysia dan Singapore","Cocok untuk liburan singkat"],
+  schedule:["Keberangkatan setiap hari Rabu"],
+  itinerary:[
+    { title:"DAY 1 : KUALA LUMPUR (No Meal)", detail:"Tiba di Kuala Lumpur, penjemputan, check in hotel, acara bebas.", hotel:"Hotel bintang 3 setaraf" },
+    { title:"DAY 2 : KUALA LUMPUR - SINGAPORE (B,L,D)", detail:"Isi kegiatan hari kedua.", hotel:"Hotel bintang 3 setaraf" }
+  ],
+  included:["Tiket pesawat pulang pergi","Hotel bintang 3 setaraf"],
+  excluded:["Bagasi pesawat","Tipping guide dan driver"],
+  bonus:["Free cable car Genting Highland"],
+  costs:["DP Rp 3.500.000 per orang, pelunasan 20 hari sebelum keberangkatan"],
+  terms:["Nama sesuai paspor","Itinerary dapat berubah mengikuti kondisi lapangan"]
+};
+function aiPrompt(){
+  return "Tugas: ubah data paket wisata di bawah menjadi JSON dengan format PERSIS seperti contoh.\n\nAturan:\n- Keluarkan JSON saja, tanpa penjelasan dan tanpa tanda ```.\n- Salin isi itinerary apa adanya, jangan diringkas dan jangan mengarang. Jika data tidak ada, isi \"\" atau [].\n- \"price\" berupa angka saja tanpa titik atau Rp (contoh 6390000), atau null jika tidak ada.\n- \"itinerary\": satu objek per hari. \"title\" diawali \"DAY n : ...\" (boleh memuat kode makan), \"detail\" berisi kegiatan hari itu, \"hotel\" berisi nama hotel (kosongkan jika tidak ada).\n- \"included\", \"excluded\", \"bonus\", \"costs\", \"terms\": satu butir per elemen array.\n- \"type\" isi \"Internasional\" atau \"Domestik\".\n\nFORMAT:\n" + JSON.stringify(TEMPLATE, null, 2) + "\n\nDATA PAKET:\n(tempel itinerary atau isi brosur di sini)";
+}
+function pkgToJson(p){
+  const c = clean({ site: D.site, packages: [p], docs: [], text: {} }).packages[0];
+  const o = { name:c.name, dest:c.dest, type:c.type, days:c.days, nights:c.nights, price:c.price, tag:c.tag, items:c.items, schedule:c.schedule || [],
+    itinerary:(c.itinerary || []).map(d => ({ title:d[0], detail:d[1], hotel:d[2] })), included:c.included, excluded:c.excluded, bonus:c.bonus || [], costs:c.costs || [], terms:c.terms };
+  if (c.image && !isData(c.image)) o.image = c.image;
+  return o;
+}
+const nk = k => String(k).toLowerCase().replace(/[^a-z0-9]/g, "");
+const AL = {
+  name:["name","nama","namapaket","title","judul","paket","produk","namaproduk"], slug:["slug"],
+  dest:["dest","destination","destinasi","tujuan","negara","lokasi"], type:["type","jenis","kategori","category","tipe"],
+  days:["days","hari","jumlahhari","lamahari","durasihari"], nights:["nights","malam","jumlahmalam","lamamalam"],
+  duration:["duration","durasi","lama"], price:["price","harga","hargamulai","mulaidari","hargaperorang","startingprice"],
+  tag:["tag","label","badge"], emoji:["emoji","flag","bendera"], image:["image","foto","gambar","brosur","gambarbrosur","img"],
+  items:["items","highlights","highlight","poin","keunggulan","ringkasan","poinsingkat","unggulan"],
+  schedule:["schedule","jadwal","jadwalkeberangkatan","keberangkatan","departure"],
+  itinerary:["itinerary","itin","itinerari","rute","rencanaperjalanan","jadwalperjalanan","program","rundown"],
+  included:["included","include","includes","termasuk","fasilitastermasuk","inclusions","hargatermasuk"],
+  excluded:["excluded","exclude","excludes","tidaktermasuk","fasilitastidaktermasuk","exclusions","hargatidaktermasuk"],
+  bonus:["bonus","gratis","free"],
+  costs:["costs","biaya","biayatambahan","biayapembayaran","pembayaran","payment","dp"],
+  terms:["terms","syarat","syaratketentuan","syaratdanketentuan","ketentuan","tnc","termsandconditions"]
+};
+const REV = {}; Object.keys(AL).forEach(f => AL[f].forEach(a => REV[a] = f));
+const sstr = v => v == null ? "" : String(v).trim();
+function joinSmart(a){ return a.map(sstr).filter(Boolean).reduce((s, x) => s ? s + (/[.!?;]$/.test(s) ? " " : ", ") + x : x, ""); }
+function txt(v){ if (v == null) return ""; if (Array.isArray(v)) return joinSmart(v.map(x => (x && typeof x === "object") ? Object.values(x).join(" ") : x)); if (typeof v === "object") return joinSmart(Object.values(v)); return sstr(v); }
+function toLines(v){
+  if (v == null) return [];
+  if (typeof v === "string") v = v.split(/\r?\n/); else if (!Array.isArray(v)) v = [v];
+  return v.map(x => (x && typeof x === "object") ? Object.values(x).join(" ") : String(x)).map(s => s.replace(/^\s*(?:[-•*·▪]|\d+[.)])\s+/, "").trim()).filter(Boolean);
+}
+function toItin(v){
+  if (typeof v === "string") {
+    return v.split(/\n(?=\s*(?:day|hari)\s*\d+)/i).map(s => s.trim()).filter(Boolean).map(p => { const ls = p.split(/\r?\n/); return [ls[0].trim(), ls.slice(1).join(" ").trim(), ""]; });
+  }
+  if (!Array.isArray(v)) return [];
+  return v.map((d, idx) => {
+    if (Array.isArray(d)) return [sstr(d[0]), sstr(d[1]), sstr(d[2])];
+    if (d && typeof d === "object") {
+      const g = names => { for (const k of Object.keys(d)) if (names.includes(nk(k))) return d[k]; return undefined; };
+      let title = txt(g(["title","judul","heading","tema","nama","name"])), no = g(["day","hari","harike","dayno","no","nomor","urutan"]);
+      if (no != null && !/^\d+$/.test(String(no).trim())) { if (!title) title = sstr(no); no = null; }
+      const detail = txt(g(["detail","details","deskripsi","description","kegiatan","aktivitas","activities","isi","text","keterangan","program","itinerary"]));
+      const hotel = txt(g(["hotel","hotels","akomodasi","penginapan","menginap","bermalam","stay"]));
+      const meals = txt(g(["meals","meal","makan","makanan"]));
+      const n = no != null ? String(no).trim() : String(idx + 1);
+      if (title && !/^\s*(day|hari)\s*\d+/i.test(title)) title = "DAY " + n + " : " + title; else if (!title) title = "DAY " + n;
+      if (meals && !/\(/.test(title)) title += " (" + meals + ")";
+      return [title, detail, hotel];
+    }
+    return ["DAY " + (idx + 1), sstr(d), ""];
+  }).filter(x => x[0] || x[1]);
+}
+function parseLoose(text){
+  let s = String(text).trim().replace(/^```[a-z]*\s*/i, "").replace(/```\s*$/, "").trim();
+  const a = s.search(/[\[{]/); if (a > 0) s = s.slice(a);
+  const z = Math.max(s.lastIndexOf("}"), s.lastIndexOf("]")); if (z > -1) s = s.slice(0, z + 1);
+  const nt = s.replace(/,\s*([}\]])/g, "$1");
+  const tries = [s, nt, nt.replace(/[“”]/g, '"').replace(/[‘’]/g, "'")];
+  let err; for (const t of tries) { try { return JSON.parse(t); } catch (e) { err = err || e; } }
+  throw err;
+}
+function looseToPkg(o){
+  const raw = {}, unknown = [];
+  Object.keys(o).forEach(k => { const f = REV[nk(k)]; if (f && !(f in raw)) raw[f] = o[k]; else unknown.push(k); });
+  const P = {}, got = [], miss = [], toInt = v => parseInt(String(v).replace(/\D/g, ""), 10) || 0;
+  const nm = sstr(raw.name); if (nm) { P.name = nm; got.push("nama"); } else miss.push("nama");
+  if (raw.slug) P.slug = slugify(raw.slug);
+  if (sstr(raw.dest)) P.dest = sstr(raw.dest);
+  if (sstr(raw.type)) P.type = sstr(raw.type);
+  let d = toInt(raw.days), n = toInt(raw.nights);
+  if ((!d || !n) && raw.duration) { const m = /(\d+)\s*(?:d|h|hari|day)[a-z]*\s*[\/\-\s,]*\s*(\d+)\s*(?:n|m|malam|night)/i.exec(String(raw.duration)); if (m) { d = d || +m[1]; n = n || +m[2]; } }
+  if ((!d || !n) && nm) { const m = /(\d+)\s*D\s*(\d+)\s*N/i.exec(nm); if (m) { d = d || +m[1]; n = n || +m[2]; } }
+  if (d && !n) n = Math.max(d - 1, 0);
+  if (d) { P.days = d; P.nights = n; got.push(d + " hari " + n + " malam"); } else miss.push("hari/malam");
+  if (raw.price != null) { const m = /\d[\d.,]*/.exec(String(raw.price)); const pr = m ? parseInt(m[0].replace(/\D/g, ""), 10) : 0; if (pr) { P.price = pr; got.push("harga Rp " + pr.toLocaleString("id-ID")); } }
+  if (sstr(raw.tag)) P.tag = sstr(raw.tag);
+  if (sstr(raw.emoji)) P.emoji = sstr(raw.emoji);
+  if (sstr(raw.image)) P.image = safeName(raw.image);
+  [["items","poin kartu"],["schedule","jadwal"],["included","termasuk"],["excluded","tidak termasuk"],["bonus","bonus"],["costs","biaya"],["terms","syarat"]].forEach(([k, lb]) => {
+    const a = toLines(raw[k]); if (a.length) { P[k] = a; got.push(lb + " " + a.length + " butir"); } else if (["included","excluded","terms"].includes(k)) miss.push(lb);
+  });
+  const it = toItin(raw.itinerary); if (it.length) { P.itinerary = it; got.push("itinerary " + it.length + " hari"); } else miss.push("itinerary");
+  return { P, got, miss, unknown };
+}
+function uniqueSlug(base, except){ let s = base || "paket", k = 2; while (D.packages.some(x => x !== except && x.slug === s)) s = (base || "paket") + "-" + k++; return s; }
+function jsonImport(mode){
+  const ta = $("#jsonIn"), text = ta ? ta.value : jsonDraft; jsonDraft = text;
+  if (!text.trim()) { toast("Tempel kode JSON dulu."); return; }
+  let data;
+  try { data = parseLoose(text); }
+  catch (err) { impLog = { err: "Kode JSON belum valid: " + err.message + ". Biasanya karena ada koma atau tanda kutip yang kurang. Minta AI memperbaikinya, atau cek di sekitar posisi tersebut." }; render(); return; }
+  let list = Array.isArray(data) ? data : (data && Array.isArray(data.packages) ? data.packages : (data && typeof data === "object" ? [data] : []));
+  list = list.filter(x => x && typeof x === "object" && !Array.isArray(x));
+  if (!list.length) { impLog = { err: "Tidak ada data paket yang bisa dibaca. Isinya harus berupa objek { ... } atau daftar [ {...}, {...} ]." }; render(); return; }
+  const items = [];
+  if (data && !Array.isArray(data) && (data.site || data.docs || data.text)) items.push({ c:"w", s:"Bagian site/docs/text diabaikan. Untuk data lengkap gunakan Impor cadangan di menu Terbitkan." });
+  const report = r => {
+    items.push({ c:"o", s:"Terbaca: " + (r.got.join(", ") || "tidak ada isi yang dikenali") + "." });
+    if (r.miss.length) items.push({ c:"w", s:"Tidak ditemukan di JSON: " + r.miss.join(", ") + "." });
+    if (r.unknown.length) items.push({ c:"w", s:"Kunci tidak dikenali dan diabaikan: " + r.unknown.join(", ") + "." });
+  };
+  if (mode === "fill") {
+    const pk = D.packages[sel];
+    if (!pk) { toast("Belum ada paket yang dibuka. Pakai \"Tambah sebagai paket baru\"."); return; }
+    if (!confirm("Isi paket \"" + pk.name + "\" dengan data dari JSON? Bagian yang ada di JSON akan menimpa isi yang sekarang.")) return;
+    if (list.length > 1) items.push({ c:"w", s:"JSON berisi " + list.length + " paket, hanya yang pertama dipakai." });
+    const r = looseToPkg(list[0]), auto = !pk.slug || pk.slug === slugify(pk.name);
+    Object.assign(pk, r.P);
+    if (r.P.name && r.P.slug === undefined && auto) pk.slug = uniqueSlug(slugify(pk.name), pk);
+    items.push({ c:"o", s:"Paket \"" + pk.name + "\" diperbarui." }); report(r);
+  } else {
+    list.forEach(o => {
+      const r = looseToPkg(o), n = Object.assign(blankPkg(), r.P);
+      n.slug = uniqueSlug(slugify(r.P.slug || n.name), n); D.packages.push(n); sel = D.packages.length - 1;
+      items.push({ c:"o", s:"Paket baru \"" + n.name + "\" ditambahkan." }); report(r);
+    });
+  }
+  impLog = { items }; saveDraft(); render();
+}
+function importCard(){
+  const L = impLog;
+  const log = !L ? "" : L.err ? `<ul class="chk"><li class="e">⛔ ${E(L.err)}</li></ul>` : `<ul class="chk">${L.items.map(x => `<li class="${x.c}">${x.c === "o" ? "✅" : "⚠️"} ${E(x.s)}</li>`).join("")}</ul>`;
+  return `<details class="card imp" ${L ? "open" : ""}><summary>📥 Impor paket dari kode JSON <span style="font-weight:600;font-size:.85rem;color:var(--mut)">(klik untuk membuka)</span></summary>
+  <p class="lead">Tempel kode JSON paket (itinerary, fasilitas, syarat, dll). Panel membaca semuanya dan mengisi kolom yang sesuai. Nama kunci bahasa Indonesia atau Inggris sama-sama dikenali.</p>
+  <textarea class="mono" id="jsonIn" placeholder='{ "name": "Tour ...", "days": 4, "nights": 3, "itinerary": [ ... ] }'>${E(jsonDraft)}</textarea>
+  <div class="acts" style="margin-top:10px"><button class="btn or" data-act="json-add" type="button">Tambah sebagai paket baru</button><button class="btn ol" data-act="json-fill" type="button">Isi ke paket yang sedang dibuka</button><button class="btn ol sm" data-act="json-clear" type="button">Bersihkan</button></div>
+  ${log}
+  <div class="sec-t">Belum punya kode JSON?</div>
+  <p class="hint" style="margin-bottom:10px">Salin prompt di bawah, tempel ke ChatGPT atau Claude bersama itinerary/brosur Anda, lalu tempel hasilnya di kotak di atas.</p>
+  <div class="acts"><button class="btn ol sm" data-act="copy-prompt" type="button">Salin prompt untuk AI</button><button class="btn ol sm" data-act="copy-template" type="button">Salin template JSON</button><button class="btn ol sm" data-act="copy-pkg-json" type="button">Salin JSON paket yang dibuka</button></div>
+  <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:700;color:var(--b7)">Lihat contoh format</summary><pre class="out" style="margin-top:8px;max-height:320px">${E(JSON.stringify(TEMPLATE, null, 2))}</pre></details></details>`;
+}
+function doCopy(t, msg){
+  const fb = () => { const ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand("copy"); } catch(e){} ta.remove(); toast(ok ? msg : "Gagal menyalin. Salin manual dari kotak contoh."); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(() => toast(msg), fb); else fb();
+}
+
 /* ---------- Render & event ---------- */
 const view = $("#view");
+const fileIn = $("#imgIn");
 function render(){
   $("#tabs").innerHTML = TABS.map(([k, l]) => `<button type="button" data-act="tab" data-i="${k}" class="${k === tab ? "on" : ""}">${l}</button>`).join("");
   view.innerHTML = V[tab]();
@@ -390,8 +599,9 @@ function setPath(path, v){ const k = path.split("."); let o = D; for (let i = 0;
 
 view.addEventListener("input", e => {
   const el = e.target, p = el.dataset.bind;
+  if (el.id === "jsonIn") { jsonDraft = el.value; return; }
   if (el.dataset.color !== undefined) {
-    const pk = D.packages[sel], c = colorParts(pk.color); c[+el.dataset.color] = el.value; pk.color = c.join(","); saveDraft(); return;
+    const pk = D.packages[sel], c = colorParts(pk.color); c[+el.dataset.color] = el.value; pk.color = c.join(","); saveSoon(); return;
   }
   if (!p) return;
   let v = el.value; const t = el.dataset.type;
@@ -407,7 +617,7 @@ view.addEventListener("input", e => {
   }
   setPath(p, v);
   if (p.startsWith("packages.")) { const l = $("#pkList"); if (l) l.innerHTML = pkList(); }
-  saveDraft();
+  saveSoon();
 });
 view.addEventListener("change", e => {
   const el = e.target, t = el.dataset.type;
@@ -417,6 +627,19 @@ view.addEventListener("change", e => {
     r.onload = () => { try { const j = JSON.parse(r.result); if (!j || typeof j !== "object" || !j.site) throw 0; D = normalize(j); saveDraft(); sel = 0; render(); toast("Cadangan berhasil diimpor."); } catch(err){ toast("File cadangan tidak valid."); } };
     r.readAsText(el.files[0]); el.value = "";
   }
+});
+
+fileIn.addEventListener("change", async () => {
+  const files = [...fileIn.files]; fileIn.value = "";
+  if (!files.length || !imgTarget) return;
+  const t = imgTarget; imgTarget = null;
+  try {
+    toast("Memproses " + files.length + " foto...");
+    if (t.k === "pkg") D.packages[t.i].image = await readImage(files[0], 1400, 0.8);
+    else if (t.k === "doc") D.docs[t.i].src = await readImage(files[0], 1000, 0.75);
+    else for (const f of files) D.docs.push({ src: await readImage(f, 1000, 0.75), cap: f.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "), cat: "" });
+    saveDraft(); render(); toast(files.length + " foto siap.");
+  } catch (err) { toast(err.message || "Foto gagal diproses."); }
 });
 
 function buildFile(){
@@ -435,6 +658,16 @@ document.addEventListener("click", e => {
   const redo = () => { saveDraft(); render(); };
   switch (act) {
     case "tab": tab = b.dataset.i; render(); break;
+    case "pick-pkg-img": if (!pk) break; imgTarget = { k:"pkg", i:sel }; fileIn.multiple = false; fileIn.click(); break;
+    case "del-pkg-img": pk.image = ""; redo(); break;
+    case "pick-doc-new": imgTarget = { k:"docnew" }; fileIn.multiple = true; fileIn.click(); break;
+    case "pick-doc-img": imgTarget = { k:"doc", i }; fileIn.multiple = false; fileIn.click(); break;
+    case "json-add": jsonImport("add"); break;
+    case "json-fill": jsonImport("fill"); break;
+    case "json-clear": jsonDraft = ""; impLog = null; render(); break;
+    case "copy-prompt": doCopy(aiPrompt(), "Prompt untuk AI disalin."); break;
+    case "copy-template": doCopy(JSON.stringify(TEMPLATE, null, 2), "Template JSON disalin."); break;
+    case "copy-pkg-json": if (pk) doCopy(JSON.stringify(pkgToJson(pk), null, 2), "JSON paket disalin."); break;
     case "logout": lock(); break;
     case "add-off": D.site.offices.push({ name:"", address:"", phone:"" }); redo(); break;
     case "del-off": if (confirm("Hapus kantor ini?")) { D.site.offices.splice(i, 1); redo(); } break;
@@ -456,7 +689,7 @@ document.addEventListener("click", e => {
     case "dn-doc": if (move(D.docs, i, 1)) redo(); break;
     case "bulk-doc": { const lines = ($("#bulk").value || "").split("\n").map(s => s.trim()).filter(Boolean); if (!lines.length) { toast("Isi daftar foto dulu."); break; }
       lines.forEach(l => { const [src, cap, cat] = l.split("|").map(s => (s || "").trim()); if (src) D.docs.push({ src:safeName(src), cap:cap || "", cat:cat || "" }); }); redo(); toast(lines.length + " foto ditambahkan."); break; }
-    case "preview": { saveDraft(); store.set(LS_PV, String(Date.now() + 30 * 60 * 1000)); window.open("index.html", "_blank"); toast("Pratinjau aktif 30 menit di browser ini."); break; }
+    case "preview": { if (!saveDraft()) { toast("Draf terlalu besar untuk pratinjau (foto terlalu banyak). Kurangi foto, atau unduh lalu unggah langsung."); break; } store.set(LS_PV, String(Date.now() + 30 * 60 * 1000)); window.open("index.html", "_blank"); toast("Pratinjau aktif 30 menit di browser ini."); break; }
     case "download": { const k = check(); if (k.errors.length) { tab = "terbit"; render(); toast("Perbaiki dulu kesalahan yang berwarna merah."); break; }
       dl("admin-data.js", buildFile(), "text/javascript"); toast("admin-data.js diunduh. Sekarang unggah ke website."); break; }
     case "copy": { const t = buildFile(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Isi file disalin."), () => toast("Gagal menyalin, gunakan tombol unduh.")); break; }
@@ -474,7 +707,7 @@ window.addEventListener("beforeunload", e => { if (!$("#app").hidden && store.ge
 
 function start(){
   $("#login").hidden = true; $("#app").hidden = false; lastAct = Date.now();
-  PUB = fromSite();
+  PUB = fromSite(); PUBSTR = JSON.stringify(clean(PUB));
   let draft = null; try { draft = JSON.parse(store.get(LS_DRAFT) || "null"); } catch(e){}
   D = draft && draft.site ? normalize(draft) : clone(PUB);
   tab = "ringkasan"; sel = 0; render(); updBadge();
