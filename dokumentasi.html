@@ -64,21 +64,10 @@
   <button class="nx" id="lbN" aria-label="Foto berikutnya">&#8250;</button>
 </div>
 
+<script src="admin-data.js"></script>
 <script src="site.js"></script>
 <script>
-/* ============================================================
-   DAFTAR FOTO DOKUMENTASI
-   Cara menambah foto: unggah file foto ke folder yang sama dengan
-   index.html, lalu tambahkan satu baris di bawah ini.
-     src : nama file foto persis (huruf besar/kecil harus sama)
-     cap : keterangan singkat di bawah foto
-     cat : kelompok (bebas, misalnya "Malaysia", "Bali", "Keberangkatan")
-   Contoh:
-     { src:"dok-01.jpg", cap:"Rombongan di Petronas Twin Towers", cat:"Malaysia" },
-   Selama daftar masih kosong, halaman menampilkan "Dokumentasi segera hadir".
-   ============================================================ */
-const DOCS = [
-];
+/* Daftar foto dikelola lewat Panel Admin (admin.html) dan disimpan di admin-data.js. */
 
 document.addEventListener("DOMContentLoaded", () => {
   const gal = document.getElementById("gal"), chips = document.getElementById("chips"), empty = document.getElementById("empty");
@@ -88,14 +77,14 @@ document.addEventListener("DOMContentLoaded", () => {
   if (!DOCS.length) { empty.style.display = "block"; chips.style.display = "none"; return; }
 
   const cats = ["Semua", ...new Set(DOCS.map(d => d.cat).filter(Boolean))];
-  chips.innerHTML = cats.map(c => `<button type="button" class="chip${c === cat ? " on" : ""}" data-c="${c}">${c}</button>`).join("");
+  chips.innerHTML = cats.map(c => `<button type="button" class="chip${c === cat ? " on" : ""}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
 
   function render(){
     shown = DOCS.filter(d => cat === "Semua" || d.cat === cat);
     gal.innerHTML = shown.map((d, i) =>
-      `<button type="button" class="shot" data-i="${i}" aria-label="Perbesar foto: ${d.cap || ""}">
-         <img src="${d.src}" alt="${d.cap || "Dokumentasi Mulintrip"}" loading="lazy" onerror="this.closest('.shot').style.display='none'">
-         ${d.cap ? `<span>${d.cap}</span>` : ""}
+      `<button type="button" class="shot" data-i="${i}" aria-label="Perbesar foto: ${esc(d.cap || "")}">
+         <img src="${esc(d.src)}" alt="${esc(d.cap || "Dokumentasi Mulintrip")}" loading="lazy" onerror="this.closest('.shot').style.display='none'">
+         ${d.cap ? `<span>${esc(d.cap)}</span>` : ""}
        </button>`).join("");
     chips.querySelectorAll(".chip").forEach(b => b.classList.toggle("on", b.dataset.c === cat));
   }
