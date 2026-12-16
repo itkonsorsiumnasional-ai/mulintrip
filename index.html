@@ -23,9 +23,9 @@
   <section class="hero">
     <div class="wrap hero-grid">
       <div>
-        <span class="eyebrow" style="background:var(--orange);color:var(--blue-900)">Enjoy Your Trip</span>
-        <h1>Liburan impian, <span>kami urus semuanya.</span></h1>
-        <p>Paket wisata, tiket pesawat, dan perjalanan custom. Ceritakan rencana Anda, kami siapkan perjalanannya.</p>
+        <span class="eyebrow" id="heroEyebrow" style="background:var(--orange);color:var(--blue-900)">Enjoy Your Trip</span>
+        <h1 id="heroTitle">Liburan impian, <span>kami urus semuanya.</span></h1>
+        <p id="heroText">Paket wisata, tiket pesawat, dan perjalanan custom. Ceritakan rencana Anda, kami siapkan perjalanannya.</p>
         <div class="hero-actions">
           <a class="btn btn-primary" data-wa="Halo Mulintrip, saya ingin konsultasi gratis untuk rencana liburan." href="#">Konsultasi Gratis</a>
           <a class="btn btn-ghost" href="paket.html">Lihat Semua Paket</a>
@@ -72,8 +72,8 @@
     <div class="wrap">
       <div class="section-head">
         <span class="eyebrow">Paket unggulan</span>
-        <h2>Pilih paket perjalanan Anda</h2>
-        <p>Jadwal dan harga bisa berubah mengikuti musim. Klik tombol pesan untuk tanya jadwal terbaru.</p>
+        <h2 id="pkgTitle">Pilih paket perjalanan Anda</h2>
+        <p id="pkgSub">Jadwal dan harga bisa berubah mengikuti musim. Klik tombol pesan untuk tanya jadwal terbaru.</p>
       </div>
       <div class="grid" id="pkgGrid"></div>
       <div class="more"><a class="btn btn-outline" href="paket.html">Lihat semua paket</a></div>
@@ -129,8 +129,8 @@
     <div class="wrap">
       <div class="cta-box">
         <div>
-          <h2>Belum menemukan paket yang cocok?</h2>
-          <p>Ceritakan rencana Anda. Kami bantu susun perjalanan sesuai tujuan dan anggaran.</p>
+          <h2 id="ctaTitle">Belum menemukan paket yang cocok?</h2>
+          <p id="ctaText">Ceritakan rencana Anda. Kami bantu susun perjalanan sesuai tujuan dan anggaran.</p>
         </div>
         <a class="btn btn-wa" data-wa="Halo Mulintrip, saya ingin dibuatkan paket perjalanan khusus." href="#">Tanya lewat WhatsApp</a>
       </div>
@@ -140,6 +140,7 @@
 
 <div id="site-footer"></div>
 
+<script src="admin-data.js"></script>
 <script src="site.js"></script>
 <script>
   document.addEventListener("DOMContentLoaded", () => {
@@ -148,6 +149,18 @@
       const o = document.createElement("option"); o.value = d; o.textContent = d; fDest.appendChild(o);
     });
     document.getElementById("pkgGrid").innerHTML = PACKAGES.slice(0, 3).map(packageCard).join("");
+
+    // Teks yang diatur dari Panel Admin (kosong = pakai teks bawaan)
+    const T = window.SITE_TEXT || {};
+    const set = (id, v) => { const el = document.getElementById(id); if (el && v) el.textContent = v; };
+    set("heroEyebrow", T.heroEyebrow); set("heroText", T.heroText);
+    set("pkgTitle", T.pkgTitle); set("pkgSub", T.pkgSub);
+    set("ctaTitle", T.ctaTitle); set("ctaText", T.ctaText);
+    if (T.heroTitle || T.heroHighlight) {
+      const h = document.getElementById("heroTitle");
+      h.textContent = (T.heroTitle || "Liburan impian,") + " ";
+      const sp = document.createElement("span"); sp.textContent = T.heroHighlight || "kami urus semuanya."; h.appendChild(sp);
+    }
   });
 </script>
 </body>
