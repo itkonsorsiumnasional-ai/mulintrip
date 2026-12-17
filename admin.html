@@ -123,6 +123,7 @@ textarea.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem
     <span class="badge" id="badge">Sama dengan versi terbit</span>
     <div class="sp"></div>
     <button class="btn or sm" data-act="preview" type="button">Pratinjau</button>
+    <button class="btn sm" data-act="publish-go" type="button" style="background:#16a34a;border-color:#16a34a;color:#fff">🚀 Terbitkan</button>
     <button class="btn sm" data-act="download" type="button" style="background:#fff;color:var(--b9)">Unduh admin-data.js</button>
     <button class="btn sm ol" data-act="logout" type="button" style="background:transparent;border-color:#fff;color:#fff">Keluar</button>
   </div>
@@ -143,7 +144,7 @@ textarea.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.82rem
 
 /* ---------- Keamanan: kode akses disimpan sebagai hash SHA-256, bukan teks ---------- */
 const HASH = "b92357a99e10270f00d61962ee1db0f699f4aa2de875a69872ebe90897737b79";
-const LS_DRAFT = "mulintrip_draft", LS_LOCK = "mulintrip_admin_lock", LS_PV = "mulintrip_preview_until", SS_AUTH = "mulintrip_admin_auth";
+const LS_PK = "mulintrip_pubkey", LS_DRAFT = "mulintrip_draft", LS_LOCK = "mulintrip_admin_lock", LS_PV = "mulintrip_preview_until", SS_AUTH = "mulintrip_admin_auth";
 const IDLE_MS = 30 * 60 * 1000, MAX_FAIL = 5, LOCK_MS = 15 * 60 * 1000;
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -224,7 +225,7 @@ $("#lform").addEventListener("submit", async e => {
 const SITE_KEYS = ["name","tagline","waNumber","waDisplay","email","instagram","threads","facebook","tiktok","hours"];
 const TEXT_KEYS = ["heroEyebrow","heroTitle","heroHighlight","heroText","pkgTitle","pkgSub","ctaTitle","ctaText"];
 const LIST_KEYS = ["items","schedule","included","excluded","bonus","costs","terms"];
-let D, PUB, PUBSTR = "", tab = "ringkasan", sel = 0, lastAct = Date.now(), dt, imgTarget = null, jsonDraft = "", impLog = null;
+let PS = { st:"cek", last:null, busy:false }, D, PUB, PUBSTR = "", tab = "ringkasan", sel = 0, lastAct = Date.now(), dt, imgTarget = null, jsonDraft = "", impLog = null;
 
 function blankPkg(){ return { slug:"", name:"Paket Baru", dest:"", type:"Internasional", days:4, nights:3, emoji:"", color:"#073b6e,#1b7fd0", price:null, tag:"", image:"", items:[], schedule:[], itinerary:[], included:[], excluded:[], bonus:[], costs:[], terms:[] }; }
 function normalize(d){
@@ -367,10 +368,17 @@ teks(){
 },
 terbit(){
   const k = check();
-  return `<div class="card"><h2>Terbitkan perubahan</h2><p class="lead">Website Mulintrip adalah situs statis, jadi perubahan baru tampil setelah file data diunggah.</p>
+  const stTxt = { cek:"⏳ Memeriksa penerbit di website...", ok:"✅ Penerbit siap dipakai.", nofile:"⚠️ File publish.php belum ada di website (atau panel dibuka dari komputer, bukan dari alamat website). Unggah publish.php sekali ke public_html, lalu klik Cek ulang.", nowrite:"⚠️ publish.php ada, tetapi folder website tidak bisa ditulis. Di File Manager Hostinger, set izin folder public_html ke 755.", err:"⚠️ Penerbit tidak bisa dihubungi. Cek koneksi lalu klik Cek ulang." }[PS.st];
+  const L = PS.last ? `<p class="hint" style="margin-top:10px">Terakhir terbit: ${E(new Date(PS.last.time).toLocaleString("id-ID"))} · ${Math.round(PS.last.bytes / 1024)} KB${PS.last.backup ? " · cadangan versi lama: " + E(PS.last.backup) : ""}</p>` : "";
+  const saved = store.get(LS_PK) || "";
+  return `<div class="card"><h2>Terbitkan langsung</h2><p class="lead">Satu klik, perubahan langsung tampil di website. Tidak perlu unggah file lagi.</p>
   <ul class="chk">${k.errors.map(x => `<li class="e">⛔ ${E(x)}</li>`).join("")}${k.warns.map(x => `<li class="w">⚠️ ${E(x)}</li>`).join("")}${k.oks.map(x => `<li class="o">✅ ${E(x)}</li>`).join("")}</ul>
-  <div class="sec-t">Langkah</div><ol class="steps"><li>Klik <b>Unduh admin-data.js</b>${k.errors.length ? " (perbaiki dulu kesalahan merah di atas)" : ""}.</li><li>Buka File Manager Hostinger (folder <code>public_html</code>), atau repo GitHub kalau website dikelola di sana.</li><li>Unggah <code>admin-data.js</code> dan timpa file lama. Foto baru unggah juga ke folder yang sama.</li><li>Buka website dan muat ulang paksa (Ctrl+Shift+R) bila tampilan belum berubah.</li></ol>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn or" data-act="download" type="button">Unduh admin-data.js</button><button class="btn ol" data-act="copy" type="button">Salin isi file</button><button class="btn ol" data-act="preview" type="button">Pratinjau di website</button></div></div>
+  <p id="pubSt" class="hint" style="margin:12px 0;font-size:14px">${stTxt}</p>
+  <div class="f"><label>Kunci terbit</label><input id="pubKey" type="password" autocomplete="off" placeholder="Contoh: XXXXX-XXXXX-XXXXX-XXXXX" value="${E(saved)}"><div class="hint">Ini kunci khusus penerbitan, berbeda dari kode akses panel. Tanpa kunci ini tidak ada yang bisa mengubah website.</div></div>
+  <label style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:14px"><input type="checkbox" id="pubRem" ${saved ? "checked" : ""}> Ingat kunci di browser ini (jangan dicentang di komputer umum)</label>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:10px"><button class="btn or" data-act="publish-go" type="button" ${PS.busy ? "disabled" : ""}>${PS.busy ? "Menerbitkan..." : "🚀 Terbitkan sekarang"}</button><button class="btn ol" data-act="pub-recheck" type="button">Cek ulang</button><button class="btn ol" data-act="preview" type="button">Pratinjau dulu</button></div>${L}</div>
+  <div class="card"><h2>Cara manual (cadangan)</h2><p class="lead">Kalau penerbitan langsung tidak bisa dipakai, unduh file lalu unggah sendiri ke <code>public_html</code> lewat File Manager Hostinger, dan timpa <code>admin-data.js</code> lama.</p>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px"><button class="btn ol" data-act="download" type="button">Unduh admin-data.js</button><button class="btn ol" data-act="copy" type="button">Salin isi file</button></div></div>
   <div class="card"><h2>Cadangan</h2><p class="lead">Simpan cadangan sebelum perubahan besar, atau pindahkan data ke komputer lain.</p>
   <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ol" data-act="backup" type="button">Unduh cadangan (.json)</button><button class="btn ol" data-act="import" type="button">Impor cadangan</button><button class="btn rd" data-act="discard" type="button">Buang draf, kembali ke versi terbit</button></div>
   <input type="file" id="impFile" accept=".json,application/json" hidden></div>`;
@@ -642,6 +650,49 @@ fileIn.addEventListener("change", async () => {
   } catch (err) { toast(err.message || "Foto gagal diproses."); }
 });
 
+
+/* ---------- Terbitkan langsung ---------- */
+async function pubCheck(){
+  PS.st = "cek"; if (tab === "terbit") render();
+  try {
+    if (location.protocol === "file:") throw "nofile";
+    const r = await fetch("publish.php?cb=" + Date.now(), { cache:"no-store" });
+    const j = await r.json().catch(() => null);
+    if (!r.ok || !j || j.service !== "mulintrip-publish") throw "nofile";
+    PS.st = j.writable ? "ok" : "nowrite";
+  } catch (e) { PS.st = e === "nofile" ? "nofile" : "err"; }
+  if (tab === "terbit") { const keep = ($("#pubKey") || {}).value, rem = ($("#pubRem") || {}).checked; render(); if ($("#pubKey")) { $("#pubKey").value = keep || ""; $("#pubRem").checked = !!rem; } }
+}
+async function publish(){
+  if (PS.busy) return;
+  const k = check();
+  if (k.errors.length) { tab = "terbit"; render(); toast("Perbaiki dulu kesalahan yang berwarna merah."); return; }
+  if (tab !== "terbit") { tab = "terbit"; render(); if (PS.st === "cek") pubCheck(); toast("Masukkan kunci terbit, lalu klik Terbitkan sekarang."); if (!store.get(LS_PK)) return; }
+  const kEl = $("#pubKey"), key = ((kEl && kEl.value) || store.get(LS_PK) || "").trim();
+  if (!key) { toast("Isi kunci terbit dulu."); if (kEl) kEl.focus(); return; }
+  if (!confirm("Terbitkan perubahan sekarang? Website akan langsung berubah." + (k.warns.length ? "\n\nAda " + k.warns.length + " peringatan (tidak menghalangi)." : ""))) return;
+  const remOn = !!($("#pubRem") && $("#pubRem").checked);
+  PS.busy = true; render(); if ($("#pubKey")) $("#pubKey").value = key; if ($("#pubRem")) $("#pubRem").checked = remOn;
+  let res = null, msg = "";
+  try {
+    const r = await fetch("publish.php", { method:"POST", headers:{ "Content-Type":"application/json" }, cache:"no-store", body: JSON.stringify({ key, data: clean(D) }) });
+    const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch(e){}
+    if (r.ok && j && j.ok) res = j;
+    else if (r.status === 404 || (!j && r.status !== 413)) msg = "publish.php belum terpasang di website. Unggah sekali ke public_html.";
+    else if (r.status === 401) { store.del(LS_PK); msg = (j && j.error) || "Kunci terbit salah."; }
+    else if (r.status === 413) msg = "Data terlalu besar. Kurangi jumlah atau ukuran foto.";
+    else msg = (j && j.error) || ("Gagal menerbitkan (kode " + r.status + ").");
+  } catch (e) { msg = "Tidak bisa terhubung ke website. Periksa koneksi internet."; }
+  PS.busy = false;
+  if (!res) { render(); if ($("#pubKey")) $("#pubKey").value = key; if ($("#pubRem")) $("#pubRem").checked = remOn; toast(msg); const ps = $("#pubSt"); if (ps) ps.textContent = "⛔ " + msg; return; }
+  let verified = false;
+  try { const r2 = await fetch("admin-data.js?cb=" + Date.now(), { cache:"no-store" }); verified = (await r2.text()).includes(res.stamp); } catch(e){}
+  if (remOn) store.set(LS_PK, key); else store.del(LS_PK);
+  PUB = clone(D); PUBSTR = curStr(); PS.last = res; PS.st = "ok";
+  render(); updBadge();
+  toast(verified ? "Berhasil terbit. Website sudah diperbarui." : "Terbit, tetapi belum bisa dipastikan. Buka website dan muat ulang (Ctrl+Shift+R).");
+}
+
 function buildFile(){
   const c = clean(D);
   return "/* Dibuat oleh Panel Admin Mulintrip pada " + new Date().toLocaleString("id-ID") + ".\n   Jangan diedit manual, ubah lewat admin.html lalu unduh ulang file ini. */\nwindow.ADMIN_DATA = " + JSON.stringify(c, null, 2) + ";\n";
@@ -657,7 +708,9 @@ document.addEventListener("click", e => {
   const act = b.dataset.act, i = +b.dataset.i, pk = D.packages[sel];
   const redo = () => { saveDraft(); render(); };
   switch (act) {
-    case "tab": tab = b.dataset.i; render(); break;
+    case "tab": tab = b.dataset.i; render(); if (tab === "terbit" && PS.st === "cek") pubCheck(); break;
+    case "publish-go": publish(); break;
+    case "pub-recheck": pubCheck(); break;
     case "pick-pkg-img": if (!pk) break; imgTarget = { k:"pkg", i:sel }; fileIn.multiple = false; fileIn.click(); break;
     case "del-pkg-img": pk.image = ""; redo(); break;
     case "pick-doc-new": imgTarget = { k:"docnew" }; fileIn.multiple = true; fileIn.click(); break;
