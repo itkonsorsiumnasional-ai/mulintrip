@@ -380,10 +380,11 @@ function renderPaket(){
   $("#p-paket").innerHTML = `
     <h2>Paket Wisata</h2>
     <p class="sub">Tiga paket teratas tampil di beranda. Urutkan dengan tombol panah. Paket yang disembunyikan tidak tampil di website.</p>
-    <div class="bar"><button class="btn primary" id="newPkg" type="button">+ Paket baru</button></div>
+    <div class="bar"><button class="btn primary" id="newPkg" type="button">+ Paket baru</button><button class="btn line" id="impPkg" type="button">Impor dari kode JSON</button></div>
     <div class="rows">${data.packages.length ? data.packages.map((p, i) => pkgRow(p, i, false)).join("") : '<div class="empty">Belum ada paket yang tampil.</div>'}</div>
     ${data.archive.length ? `<div class="sec"><h3>Disembunyikan dari website</h3><div class="rows">${data.archive.map((p, i) => pkgRow(p, i, true)).join("")}</div></div>` : ""}`;
   $("#newPkg").onclick = () => openPkg("n", -1);
+  $("#impPkg").onclick = openImport;
   $("#p-paket").onclick = e => {
     const b = e.target.closest("[data-a]"); if (!b || b.disabled) return;
     const i = +b.dataset.i, a = b.dataset.a, P = data.packages;
@@ -489,6 +490,72 @@ function savePkg(e){
   $("#dlg").close(); setDirty(); renderPaket(); toast("Tersimpan di draf. Klik “Terbitkan ke Website” agar tampil.", "ok");
 }
 $("#dlg").addEventListener("click", e => { if (e.target.closest("[data-close]") || e.target === $("#dlg")) $("#dlg").close(); });
+
+
+/* ---------- Impor paket dari kode ---------- */
+// Kode ditafsirkan di iframe terisolasi (tanpa akses ke token/halaman ini), jadi aman walau ditempel dari mana saja.
+function parseLoose(text){
+  return new Promise((res, rej) => {
+    const t = String(text).trim();
+    try { return res(JSON.parse(t)); } catch (e) {}
+    const fr = document.createElement("iframe"); fr.setAttribute("sandbox", "allow-scripts"); fr.style.display = "none";
+    const id = "x" + Math.random().toString(36).slice(2);
+    const done = (fn, v) => { window.removeEventListener("message", on); clearTimeout(to); fr.remove(); fn(v); };
+    const on = ev => { if (ev.source === fr.contentWindow && ev.data && ev.data.id === id) ev.data.err ? done(rej, new Error(ev.data.err)) : done(res, ev.data.val); };
+    const to = setTimeout(() => done(rej, new Error("Kode terlalu lama diproses.")), 5000);
+    window.addEventListener("message", on);
+    // buang awalan seperti "const PACKAGES =" / "window.ADMIN_DATA =" dan titik koma di akhir
+    const body = t.replace(/^\s*(?:(?:const|let|var)\s+[\w$.]+\s*=|window\.[\w$.]+\s*=|[\w$.]+\s*=)\s*/, "").replace(/;\s*$/, "");
+    fr.srcdoc = "<script>try{var v=(0,eval)('('+" + JSON.stringify(body).replace(/</g, "\\u003c") + "+')');parent.postMessage({id:" + JSON.stringify(id) + ",val:JSON.parse(JSON.stringify(v))},'*')}catch(e){parent.postMessage({id:" + JSON.stringify(id) + ",err:String(e&&e.message||e)},'*')}<\/script>";
+    document.body.appendChild(fr);
+  });
+}
+function normImported(p, used){
+  const o = Object.assign({}, p);
+  o.name = String(o.name || o.title || "").trim();
+  if (!o.name) return null;
+  if (o.slug == null && o.id != null) { o.slug = String(o.id); delete o.id; }
+  let s = slugify(o.slug || o.name) || "paket", n = s, k = 2; while (used.has(n)) n = s + "-" + k++;
+  used.add(n); o.slug = n;
+  o.dest = String(o.dest || o.destination || ""); delete o.destination;
+  o.days = +o.days || 1; o.nights = +o.nights || 0;
+  o.price = o.price === "" || o.price == null || isNaN(+o.price) ? null : Math.max(0, +o.price);
+  if (!["Internasional", "Domestik"].includes(o.type)) o.type = "Internasional";
+  ["items", "included", "excluded", "terms"].forEach(k => { o[k] = Array.isArray(o[k]) ? o[k] : []; });
+  ["schedule", "bonus", "costs", "itinerary"].forEach(k => { if (!Array.isArray(o[k]) || !o[k].length) delete o[k]; });
+  if (o.image == null) o.image = "";
+  if (!o.color) o.color = "#073b6e,#1b7fd0";
+  return o;
+}
+function openImport(){
+  let d = document.getElementById("impDlg");
+  if (!d) { d = document.createElement("dialog"); d.id = "impDlg"; document.body.appendChild(d); d.addEventListener("click", e => { if (e.target.closest("[data-close]") || e.target === d) d.close(); }); }
+  d.innerHTML = `<div class="dh"><h2>Impor paket dari kode</h2><button type="button" class="btn soft sm" data-close>Tutup</button></div>
+    <div class="db">
+      <p class="sub">Tempel kode paket Anda (format JSON, atau isi <code>PACKAGES</code> dari site.js). Semua detail ikut terbaca: jadwal, itinerary, fasilitas, biaya, bonus, dan syarat.</p>
+      <label class="f">Kode paket<textarea id="impTxt" rows="12" spellcheck="false" placeholder='[ { "name": "Tour ...", "dest": "...", "days": 4, "nights": 3, "price": 5990000, "itinerary": [["DAY 1","..."]] } ]'></textarea></label>
+      <div class="bar" style="margin-top:12px"><button class="btn primary" id="impAdd" type="button">Tambahkan ke daftar paket</button><button class="btn danger" id="impRep" type="button">Ganti semua paket</button></div>
+      <p id="impMsg" class="sub" style="margin-top:8px"></p>
+    </div>`;
+  d.showModal();
+  const run = async replace => {
+    const msg = $("#impMsg"); msg.textContent = "";
+    try {
+      let v = await parseLoose($("#impTxt").value);
+      if (v && !Array.isArray(v) && Array.isArray(v.packages)) v = v.packages;
+      if (v && !Array.isArray(v) && typeof v === "object") v = [v];
+      if (!Array.isArray(v) || !v.length) throw new Error("Tidak ditemukan daftar paket di kode ini.");
+      if (replace && !confirm("Ganti SEMUA paket yang ada (termasuk yang disembunyikan) dengan " + v.length + " paket dari kode ini?")) return;
+      const used = new Set(replace ? [] : [...data.packages, ...data.archive].map(p => p.slug));
+      const list = v.map(p => normImported(p, used)).filter(Boolean);
+      if (!list.length) throw new Error("Setiap paket harus punya nama (name).");
+      if (replace) { data.packages = list; data.archive = []; } else data.packages.push(...list);
+      d.close(); setDirty(); renderPaket();
+      toast(list.length + " paket berhasil dibaca. Klik “Terbitkan ke Website” agar tampil.", "ok");
+    } catch (e) { msg.style.color = "#b3261e"; msg.textContent = "Gagal membaca kode: " + e.message; }
+  };
+  $("#impAdd").onclick = () => run(false); $("#impRep").onclick = () => run(true);
+}
 
 /* ---------- Beranda ---------- */
 const TEXTS = [
